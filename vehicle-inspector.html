@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TRINETRA · Vehicle asset inspector</title>
+<link rel="stylesheet" href="./vehicle-inspector.css">
+<script type="importmap">{"imports":{"three":"./vendor/three-0.160.0/build/three.module.js","three/addons/":"./vendor/three-0.160.0/examples/jsm/"}}</script>
+</head><body>
+<header class="top"><a href="./index.html?view=drive" class="back">← Test drive</a><div class="brand">TRINETRA <small>ASSET INSPECTOR</small></div><span class="developer">DEVELOPER TOOL</span></header>
+<main class="workspace">
+ <aside class="panel controls"><div class="eyebrow">Vehicle library</div><h1>Asset lab</h1>
+ <label>Registered vehicle<select id="vehicleSelect" aria-label="Registered vehicle"></select></label>
+ <label>Detail level<select id="lodSelect" aria-label="Detail level"><option value="near">LOD 0 · Near</option><option value="mid">LOD 1 · Mid</option><option value="low">LOD 2 · Low</option><option value="far">LOD 3 · Far</option></select></label>
+ <label>Paint<select id="paintSelect" aria-label="Paint"><option value="">Seeded palette</option></select></label><p id="paintNote" class="hint"></p>
+ <div class="eyebrow section">View</div><div class="button-grid" aria-label="View presets"><button data-view="orbit" aria-pressed="true">3/4 orbit</button><button data-view="front" aria-pressed="false">Front</button><button data-view="rear" aria-pressed="false">Rear</button><button data-view="side" aria-pressed="false">Side</button><button data-view="top" aria-pressed="false">Top</button><button data-view="interior" aria-pressed="false" id="interiorView">Cabin close-up</button></div>
+ <label>Zoom <span id="zoomValue">100%</span><input id="zoom" type="range" min=".65" max="2.5" step=".05" value="1" aria-label="Camera zoom"></label>
+ <div class="button-grid"><button id="wireframe" aria-pressed="false">Wireframe</button><button id="footprint" aria-pressed="true">Collision</button><button id="occupants" aria-pressed="true" disabled title="No independent occupant mesh in this variant">Occupants</button><button id="resetView">Reset view</button></div>
+ </aside>
+ <section class="viewer panel" aria-label="Interactive 3D inspection"><div class="stage-head"><div><div class="eyebrow" id="modelCategory">Local asset</div><h2 id="currentName">Loading registry</h2></div><span class="badge" id="geometryBadge">WAITING</span></div><div id="stage"><canvas id="assetCanvas" aria-label="3D vehicle model preview"></canvas><div id="loadStatus" role="status" aria-live="polite">Loading local Three.js</div><div class="stage-tip">Drag to orbit · scroll/pinch to zoom · +Z forward</div></div>
+ <div class="bottom-tools"><div class="eyebrow">Visual functions</div>
+ <div class="button-grid toggles"><button id="wheelSpin" aria-pressed="false">Roll wheels</button><button id="steer" aria-pressed="false">Steering</button><button id="headlights" aria-pressed="false">Headlights</button><button id="brake" aria-pressed="false">Brake</button><button id="left" aria-pressed="false">Left signal</button><button id="right" aria-pressed="false">Right signal</button><button id="hazards" aria-pressed="false">Hazards</button><button id="reverse" aria-pressed="false">Reverse</button></div>
+ <p class="hint" id="capabilityNote">Only verified pivots and supported illustrative lamps are enabled.</p></div></section>
+ <aside class="panel metrics"><div class="eyebrow">Measured from live object</div><h2>Geometry</h2><dl id="modelStats"><dt>Model triangles</dt><dd id="triangles">—</dd><dt>Mesh instances</dt><dd id="meshes">—</dd><dt>Vertex references</dt><dd id="vertices">—</dd><dt>Unique geometries</dt><dd id="geometries">—</dd><dt>Materials</dt><dd id="materials">—</dd><dt>Textures</dt><dd id="textures">—</dd><dt>Model bounds W × H × L</dt><dd id="modelDimensions">—</dd><dt>Actor envelope W × H × L</dt><dd id="collisionDimensions">—</dd><dt>Ground offset</dt><dd id="groundOffset">—</dd><dt>Load / instantiate</dt><dd id="loadTime">—</dd></dl>
+ <div class="eyebrow section">Renderer · current frame*</div><dl><dt>Draw calls</dt><dd id="drawCalls">—</dd><dt>Rendered triangles</dt><dd id="renderTriangles">—</dd><dt>Resident geometries</dt><dd id="renderGeometries">—</dd><dt>Resident textures</dt><dd id="renderTextures">—</dd></dl><p class="hint">*Includes stage, visible overlays and lights; not a traffic benchmark.</p>
+ <div class="eyebrow section">Provenance</div><strong id="sourceKind">—</strong><p id="sourcePath" class="path">—</p><p id="sourceLabel" class="source">—</p><p id="licenseLabel" class="source">—</p><p id="assetStatus" class="hint"></p></aside>
+</main><footer>Fictional educational simulator · Inspector shows actual loaded geometry; not manufacturer engineering data. No external assets loaded at runtime.</footer>
+<script type="module" src="./vehicle-inspector.js"></script></body></html>

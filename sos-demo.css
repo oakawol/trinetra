@@ -1,0 +1,15 @@
+.response{padding:24px;border:1px solid #ffffff17;border-radius:26px;background:radial-gradient(ellipse at 0 0,#252527,transparent 80%),#101011;color:white}
+.response header{display:flex;align-items:center;justify-content:space-between;font:600 11px system-ui;letter-spacing:.12em;color:#bbb}
+.response header span{border:1px solid #ffffff30;border-radius:24px;padding:5px 10px;font-size:10px}
+.response svg{margin:32px 0 14px}
+.response strong{display:block;font-size:clamp(21px,1.6vw,29px);letter-spacing:-.045em;font-weight:550}
+.response p{font-size:14px;color:#ccc;line-height:1.5;margin:8px 0 24px}
+.response footer{color:#aaa;font-size:12px;margin-top:18px}
+.routeLine{height:3px;border-radius:5px;background:#ffffff20;overflow:hidden}
+.routeLine:after{display:block;content:"";height:100%;background:white;transform-origin:left;transform:scaleX(0)}
+[data-phase=calling] svg{animation:ring .62s ease-in-out alternate infinite}
+[data-phase=dispatching] .routeLine:after{animation:travel 6.5s linear forwards}
+[data-phase=arrived] .routeLine:after{transform:scaleX(1)}
+@keyframes travel{to{transform:scaleX(1)}}
+@keyframes ring{to{opacity:.28}}
+@media(prefers-reduced-motion:reduce){.response svg,.routeLine:after{animation:none!important}}

@@ -1,0 +1,3 @@
+// Virtual crosswalk occupancy only; never claim an invisible human intention.
+export function crossingDistanceAhead(actor,crossings,{active=null,margin=0}={}){if(!actor||!Number.isFinite(actor.h))return Infinity;const sh=Math.sin(actor.h),ch=Math.cos(actor.h);let best=Infinity;for(const c of crossings||[]){if(active&&!active.has(c.id))continue;const dx=c.x-actor.x,dz=c.z-actor.z,f=dx*sh+dz*ch,l=Math.abs(dx*ch-dz*sh);const aligned=Math.abs(sh*c.roadUx+ch*c.roadUz)>.8;if(!aligned||l>c.halfWidth+(actor.r||0)+1)continue;const front=(actor.r||0)+(actor.len||0);if(f<=0)continue; // centre has crossed the conflict line; allow clear
+best=Math.min(best,Math.max(0,f-front-1.6-margin));}return best;}

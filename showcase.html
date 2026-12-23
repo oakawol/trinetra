@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trinetra · 360° Showcase</title>
+<meta name="trinetra-release" content="v4.3-local">
+<script src="./vendor/three-0.128.0/build/three.min.js"></script>
+<script src="./vendor/three-0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<link rel="stylesheet" href="showcase.css">
+<link rel="stylesheet" href="./showcase-engineering.css">
+<script src="./narrator.js" defer></script></head><body>
+<header class="header">
+  <div class="brand">TRINETRA<small>AUTONOMOUS SYSTEMS LAB</small></div>
+  <nav class="nav" aria-label="Views"><a class="nav-link" href="showcase.html" aria-current="page">Showcase</a><a class="nav-link" href="index.html?view=drive">Test drive</a><a class="nav-link" href="index.html?view=cockpit">Cockpit</a><a class="nav-link" href="black-room.html">Black Room</a></nav>
+  <div class="status"><span>●</span> EDUCATIONAL SIMULATION &nbsp;·&nbsp; 01</div>
+</header>
+<main class="stage">
+  <aside id="menu" class="panel part-panel" aria-label="Showcase controls"><div class="eyebrow">Interactive studio</div><h2>Showcase</h2>
+      <p class="control-guide">Drag or arrow keys to rotate; scroll or pinch to zoom. Use the controls below or enable hands.</p>
+    <div class="viewer-controls" role="group" aria-label="Showroom controls">
+      <button id="rotateLeft" type="button" disabled aria-label="Rotate left">↶ Left</button><button id="rotateRight" type="button" disabled aria-label="Rotate right">Right ↷</button><button id="zoomIn" type="button" disabled>Zoom +</button><button id="zoomOut" type="button" disabled>Zoom −</button><button id="spin" type="button" disabled aria-pressed="false">Auto rotate</button><button id="reset" type="button" disabled>Reset view</button>
+      <button id="sg" type="button" disabled aria-pressed="true">Stage on</button><label class="tracking-profile" for="trackingModel">Hand tracking <select id="trackingModel"><option value="0">Fast</option><option value="1">Detailed</option></select></label><button id="tg" type="button" disabled aria-pressed="false">Enable camera</button><button id="camViz" type="button" hidden title="Cycle Minimal, Spatial, and Developer camera visuals">Gestures: Minimal</button><button id="camAction" type="button" hidden aria-pressed="false" title="Switch between orbit and two-hand exploded-view control">Hand action: Orbit</button>
+    </div>
+    <div class="studio-controls" role="group" aria-label="Studio configurator">
+      <label for="studioPreset">Lights <select id="studioPreset" disabled><option value="graphite">Graphite</option><option value="gallery">Gallery</option><option value="twilight">Twilight</option></select></label>
+      <label for="paintPreset">Paint <select id="paintPreset" disabled><option value="carbon">Carbon</option><option value="titanium">Titanium</option><option value="midnight">Midnight blue</option></select></label>
+    </div>
+<details class="engineering-tools" id="engineeringTools" open><summary>Explode / X-ray</summary>
+ <div><p>Separates the authored body and wheels from illustrated hardware. Use the slider or focus it and press the arrow keys. With camera enabled, choose Hand action: Explode and spread or close two open hands. Internal layouts are conceptual, not factory schematics.</p></div>
+ <div class="engineering-controls"><label for="engineeringSpread">Exploded view <output id="engineeringValue" for="engineeringSpread">0%</output></label><input id="engineeringSpread" type="range" min="0" max="100" step="1" value="0" disabled><div><button id="engineeringXray" type="button" aria-pressed="true" disabled>Selective X-ray: On</button><button id="engineeringReset" type="button" disabled>Assemble</button></div></div>
+</details><details class="hand-guide"><summary>Hand gesture guide</summary><p><b>Orbit:</b> pinch thumb + index and move, spread two open palms to zoom; open-palm flick spins, fist stops.</p><p><b>Explode:</b> choose Hand action: Explode, then spread or close two open palms. Use Fast mode for smoother tracking.</p></details><details class="hardware-list"><summary>Hardware parts</summary><div id="menuList" class="part-list"></div><p class="note">Select a system or numbered point to inspect.</p></details></aside>
+  <div class="viewer">
+    <div class="visual" id="visual" aria-label="Interactive 3D vehicle model">
+      <canvas id="scene" tabindex="0" aria-label="Vehicle showroom. Arrow keys rotate, plus and minus zoom."></canvas><canvas id="ov" aria-hidden="true"></canvas><div id="labels"></div>
+      <div class="viewer-top"><span id="viewMode">Vehicle overview</span><span class="viewdot"></span> <span id="viewMount">Select a part to inspect</span></div>
+      <video id="cam" autoplay muted playsinline aria-hidden="true"></video><div id="pip" class="off" aria-label="Optional camera preview"><canvas id="sk" width="320" height="180"></canvas></div>
+      <div id="ld" role="status" aria-live="polite"><div class="row"><span id="lt">Loading vehicle</span><span id="lp">0%</span></div><div id="tr"><i id="lb"></i></div><p id="le"></p><button id="retry" type="button" hidden>Reload showroom</button></div>
+    </div>
+    <div id="st" role="status" aria-live="polite"><i id="dot"></i><span id="stt">Starting vehicle</span></div>
+    <div id="plate"><div class="eyebrow">01 / 03 &nbsp; · &nbsp; HARDWARE SHOWCASE</div><h1>TRINETRA</h1><div id="deg">YAW <span id="degN">0°</span> · VIRTUAL VEHICLE</div><p>Select a point to explore the vehicle’s system.</p><div class="viewer-links"><a class="primary" href="index.html?view=drive">Enter test drive</a><a class="secondary-link" href="index.html?view=cockpit">View cockpit ›</a></div></div>
+  </div>
+  <aside id="detail" class="panel detail" aria-live="polite"><span id="dCode"></span><div class="eyebrow">Selected system</div><h2 id="dName"></h2><div id="dCategory"></div><p id="dSum"></p><p class="mount"><b>Illustrated mounting</b><span id="dWhere"></span></p><hr><p><b>System role</b><strong id="dDoes"></strong></p><p><b>Simulation scope</b><span id="dDoesnt"></span></p><table id="dSpec"></table><p><b>Demo interface</b><span id="dBrain"></span></p><p class="scope">Concept model. Internal components are indicative and educational.</p></aside>
+
+</main><footer class="foot">Educational vehicle simulation · No physical sensor readings or real vehicle control.</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, AUTO = 0.13, PLINTH_TOP = 0.062;
+const MP = './vendor/mediapipe-hands-0.4.1675469240/';
+const HAND = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// tracking tuning (change these to adjust feel)
+// Fast (lite) tracking is the default; Detailed is available before starting the camera.
+const DEADZONE = .004;        // ignore hand jitter smaller than this (fraction of screen width)
+const MIN_SCORE = .7;         // confidence in left/right label only
+let trackingCadenceMs=65;     // measured inference-result cadence for adaptive dropout grace
+const JUMP = .22;             // a hand "teleporting" further than this in one frame is treated as a glitch
+const JUMP_FRAMES = 3;        // ...but if it keeps appearing there, it is accepted after this many frames
+const MATCH_DIST = .35;       // max distance to match a detected hand to the same tracked hand
+
+// ---------- state ----------
+const QS = new URLSearchParams(location.search);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const initialYaw = Number.parseFloat(QS.get('yaw'));
+let yaw = Number.isFinite(initialYaw)?initialYaw:.55, w = 0, idle = 0, autoSpin = QS.get('spin') === '1' && !reduceMotion.matches,
+  zoomTarget = 8.4, camDist = 8.4, flashE = 0, pitch = 0;
+let focusMode='overview',focusRequest=null,focusYaw=null,focusHeight=.30,focusWeight=0;
+let applyFocus=()=>{};
+const CUTAWAY=new Set(['compute','battery','steering','brake','gps']);
+let grabAt = 0, brake = false, cool = 0, twoPrev = null, twoAng = null, heldSlot=null;
+let stageOn = true;
+const mouse = { down: false, x: 0, y: 0, t: 0, v: 0 };
+let lastProc = performance.now();
+let gestureMath=null, cameraAspect=16/9, explodedGesture=null;
+const loadGestureMath=()=>import('./showroom-gestures.js');
+
+// each slot is one tracked hand; two slots so both hands are followed independently
+const slots = [0, 1].map(() => ({
+  on: false, fresh: false, lm: null, palm: null, mid: null,
+  pinch: false, pc: 0, open: false, fist: false, oc: 0, fc: 0, hand: null,
+  lastX: null, lastY: null, lastPalm: null, vs: 0, gv: 0, seen: 0, jc: 0
+}));
+
+// ---------- educational hardware catalogue (available even without WebGL) ----------
+const PARTS = [
+ {id:'lidar',name:'Roof LiDAR',category:'Perception',short:'Virtual scan',spec:[['Virtual rays','360'],['Virtual range','35 m']],sum:'Illustrates a roof-mounted distance sensor that maps the surroundings.',does:'Virtual distance and obstacle scan.',doesnt:'The demo casts simulated rays against virtual objects; no laser hardware or physical point cloud is read.',where:'Sensor pod at the centre of the roof.',brain:'scanWorld() casts virtual rays; think() consumes simulated points.'},
+ {id:'cameras',name:'8 Cameras',category:'Perception',short:'Visual concept',spec:[['Illustrated units','8'],['Input','Virtual object data']],sum:'Represents the cameras a concept vehicle could use to understand road scenes.',does:'Visual classification and context, in concept.',doesnt:'No real-world image recognition, number plate reading or facial analysis. The demo receives virtual actor classes and signal state.',where:'Front, grille, mirror, pillar and rear positions.',brain:'Virtual actor types and signal state feed the simulated decision logic.'},
+ {id:'radar',name:'Front and Rear Radar',category:'Perception',short:'Motion concept',spec:[['Illustrated units','2'],['Data','Simulated positions']],sum:'Illustrates how relative speed and range could be measured using radar.',does:'Relative motion and closing-speed concept.',doesnt:'No independent physical radar or weather performance is simulated.',where:'Front and rear bumper areas.',brain:'The demo estimates motion from virtual objects and uses simulated clearance.'},
+ {id:'ultrasonic',name:'Ultrasonic Sensors',category:'Perception',short:'Near-field concept',spec:[['Illustrated units','12'],['Use','Close clearance']],sum:'Shows small near-field sensors that could support low-speed parking.',does:'Close-distance sensing concept.',doesnt:'No independent ultrasonic echo model, real-world parking sensor or sensor performance guarantee.',where:'Small illustrated dots across both bumpers.',brain:'Virtual geometry provides nearby clearance to the simulated brain.'},
+ {id:'gps',name:'GPS and IMU',category:'Localization',short:'Virtual pose',spec:[['Position','Sim coordinates'],['Heading','Virtual state']],sum:'Illustrates localization and body motion sensing.',does:'Position and orientation concept.',doesnt:'No satellite signal, inertial sensor or real-world location is read.',where:'Rear-roof antenna and indicative adjacent unit.',brain:'The route planner uses virtual coordinates and step() updates virtual heading.'},
+ {id:'compute',name:'AI Compute Box',category:'Compute',short:'Decision logic',spec:[['Demo tick','~20 Hz target'],['Input','Simulated state']],sum:'Represents the hardware that would host decision logic in a real system.',does:'Runs the educational driving simulation.',doesnt:'The demo uses scripted decision logic, not a trained production autonomous driving system or a physical compute unit.',where:'Concept compute enclosure with an internal sectional reveal.',brain:'think() returns simulated control commands; nothing actuates a real vehicle.'},
+ {id:'steering',name:'Steering Actuator',category:'Motion',short:'Virtual steering',spec:[['State','Front steering'],['Response','Simulated']],sum:'Illustrates the rack and mechanism that would turn the front wheels.',does:'Virtual steering response.',doesnt:'No physical motor, steering rack control, real-time safety guarantee or driver-assistance capability.',where:'Illustrative front linkage and cabin mechanism.',brain:'step() applies virtual steering commands with modeled limits.'},
+ {id:'brake',name:'Brake Actuator',category:'Motion',short:'Virtual braking',spec:[['Illustrated units','4'],['Response','Simulated']],sum:'Illustrates the wheel-mounted brake discs and calipers.',does:'Slowing, stopping and holding in the test world.',doesnt:'A simplified deceleration model; not a validated physical braking system, stopping distance or safety guarantee.',where:'Indicative disc and caliper near each wheel.',brain:'step() applies a modeled brake response to virtual motion.'},
+ {id:'battery',name:'Battery and Power',category:'Power',short:'Visual concept',spec:[['Mount','Underfloor'],['Energy model','Not simulated']],sum:'Shows an indicative underfloor energy store in a concept vehicle.',does:'Illustrates a possible power supply layout.',doesnt:'Battery capacity, charge, electrical power and driving range are not simulated.',where:'Concept pack under the cabin floor, revealed when selected.',brain:'The demo models vehicle motion without an independent energy or charge model.'},
+ {id:'led',name:'LED Light Bar',category:'Lighting',short:'Visual lighting',spec:[['Mount','Front / rear'],['Role','Illustrated lighting']],sum:'Front and rear light elements illustrate vehicle lighting and signaling.',does:'Visual vehicle lighting representation.',doesnt:'No physical illumination, safety-rated signaling system or real-world communication is controlled.',where:'Nose and rear light-bar positions.',brain:'Visual intent can reflect simulation state; no real vehicle light outputs.'},
+];
+const menuList = $('menuList'), labelsBox = $('labels'), labelEls = {};
+let hardware = null, exterior = null, engineering = null, selId = null, stTxt = '', cameraState='off', graphicsFailed=false;
+const bodyMeshes=[];
+function status(t, on) {
+  if (t !== stTxt) { stTxt = t; $('stt').textContent = t; }
+  if(status.lastOn!==!!on){status.lastOn=!!on;$('dot').classList.toggle('on',!!on);}
+}
+function selectPart(id,requestFocus=true) {
+  const part = PARTS.find(x => x.id === id);
+  if (!part) return false;
+  selId = id;
+  if (hardware) hardware.selectPart(id);
+  if (exterior) exterior.selectPart(id);
+  for (const x of PARTS) {
+    const active = x.id === id;
+    x.btn.classList.toggle('on', active); x.btn.setAttribute('aria-pressed', String(active));
+    labelEls[x.id].classList.toggle('on', active); labelEls[x.id].setAttribute('aria-pressed', String(active));
+  }
+  $('dCode').textContent = String(PARTS.indexOf(part)+1).padStart(2,'0');
+  $('dName').textContent = part.name; $('dCategory').textContent = part.category + ' · ' + part.short;
+  $('dSum').textContent = part.sum; $('dDoes').textContent = part.does; $('dDoesnt').textContent = part.doesnt;
+  $('dWhere').textContent = part.where; $('dBrain').textContent = part.brain;
+  const rows = part.spec.map(([key,val]) => {
+    const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');
+    th.scope='row';th.textContent=key;td.textContent=val;tr.append(th,td);return tr;
+  });
+  $('dSpec').replaceChildren(...rows);
+  $('viewMount').textContent=part.name;
+  if(requestFocus){focusMode=CUTAWAY.has(id)?'section':'inspection';focusRequest=id;
+    $('viewMode').textContent=focusMode==='section'?'Sectional view':'Component inspection';
+    applyFocus(id);
+    window.TrinetraNarrator?.say(part.name+'. '+part.sum,{key:'showcase-part'});
+  }
+  idle=0;
+  return true;
+}
+PARTS.forEach((part,index) => {
+  const num = String(index+1).padStart(2,'0');
+  const b=document.createElement('button'), code=document.createElement('span'), name=document.createElement('span');
+  b.type='button';b.dataset.part=part.id;code.className='code';code.textContent=num;
+  name.className='name';name.textContent=part.name;b.append(code,name);
+  b.addEventListener('click',()=>selectPart(part.id));menuList.appendChild(b);part.btn=b;
+  const lab=document.createElement('button');lab.type='button';lab.className='label';lab.textContent=num;
+  lab.dataset.part=part.id;lab.dataset.label=part.name;lab.setAttribute('aria-label','Inspect '+part.name);lab.hidden=true;
+  lab.addEventListener('click',()=>selectPart(part.id));labelsBox.append(lab);labelEls[part.id]=lab;
+});
+window.__showcaseReady=false;
+window.__showcase={selectPart,parts:PARTS.map(x=>x.id),getState:()=>({selected:selId,ready:window.__showcaseReady,stage:stageOn,yaw,zoom:zoomTarget,autoSpin,camera:cameraState,focus:focusMode,focusPart:focusRequest})};
+if (!selectPart(QS.get('part') || 'lidar',!!QS.get('part'))) selectPart('lidar',false);
+$('retry').addEventListener('click',()=>location.reload());
+function setLoad(p,t) {
+  $('lb').style.width=clamp(p,0,100)+'%';$('lp').textContent=Math.round(clamp(p,0,100))+'%';
+  if(t)$('lt').textContent=t;
+}
+function loadFail(err,message) {
+  console.error(err);
+  graphicsFailed=true;window.__showcaseReady=false;
+  $('ld').classList.remove('out');$('ld').classList.add('failed');$('lt').textContent='3D viewer unavailable';
+  $('le').textContent=message || (location.protocol==='file:'
+    ? 'Open via a local server: run python3 -m http.server 8000 in the Trinetra folder and visit localhost:8000/showcase.html.'
+    : 'Could not load the 3D model. Ensure the models folder sits beside this page and the browser can load the 3D library.');
+  $('retry').hidden=false;
+  for (const id of ['spin','reset','sg','tg','studioPreset','paintPreset','rotateLeft','rotateRight','zoomIn','zoomOut']) $(id).disabled=true;
+  for (const el of Object.values(labelEls)) el.hidden=true;
+  status('Hardware catalogue remains available',false);
+}
+// ---------- renderer & scene ----------
+try {
+const canvas = $('scene');
+if (!window.THREE || typeof THREE.GLTFLoader !== 'function') {
+  loadFail(new Error('Three.js unavailable'),'The 3D library could not load. Check your internet connection and reload.'); return;
+}
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:'high-performance' }); }
+catch(e) { loadFail(e,'WebGL is not available on this device. The hardware catalogue remains usable.'); return; }
+canvas.addEventListener('webglcontextlost',event => {
+  event.preventDefault(); loadFail(new Error('WebGL context lost'),'The graphics context was lost. Reload the showroom to try again.');
+});
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+function resize() {
+  const w0 = Math.max(1,canvas.clientWidth), h0 = Math.max(1,canvas.clientHeight);
+  renderer.setSize(w0, h0, false);
+  camera.aspect = w0 / h0;
+  camera.fov = w0 / h0 < 1.2 ? 46 : 36;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+if (window.ResizeObserver) new ResizeObserver(resize).observe($('visual'));
+
+const ov = $('ov'), og = ov.getContext('2d'), OVDPR = 1; // overlay at CSS pixels only, no retina cost
+function sizeOv() { ov.width = Math.max(1,canvas.clientWidth) * OVDPR; ov.height = Math.max(1,canvas.clientHeight) * OVDPR; if(og)og.setTransform(OVDPR,0,0,OVDPR,0,0); }
+addEventListener('resize', sizeOv); sizeOv();
+if (window.ResizeObserver) new ResizeObserver(sizeOv).observe($('visual'));
+
+// warm studio reflections for the car paint
+let envTex = null;
+(function makeEnv() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#3a4048'); gr.addColorStop(.42, '#14171c'); gr.addColorStop(.62, '#0a0b0d'); gr.addColorStop(1, '#050606');
+  x.fillStyle = gr; x.fillRect(0, 0, 1024, 512);
+  const soft = (x0,y0,w,h,a) => { const g2 = x.createRadialGradient(x0+w/2,y0+h/2,4,x0+w/2,y0+h/2,w/2);
+    g2.addColorStop(0,'rgba(255,255,255,'+a+')'); g2.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle = g2; x.fillRect(x0-w/2,y0-h,x0+w*2,y0+h*3); };
+  x.fillStyle = '#ffffff';
+  x.fillRect(90, 58, 330, 26); x.fillRect(600, 58, 330, 26);      // ceiling softbox strips
+  x.fillRect(470, 30, 84, 150);                                    // overhead panel
+  x.fillRect(40, 150, 14, 190); x.fillRect(970, 150, 14, 190);     // vertical strip lights
+  x.fillStyle = 'rgba(210,225,245,.85)'; x.fillRect(700, 130, 200, 12);
+  x.fillStyle = 'rgba(255,226,180,.7)'; x.fillRect(120, 130, 180, 12);
+  soft(255, 70, 330, 26, .5); soft(765, 70, 330, 26, .5); soft(512, 105, 84, 150, .45);
+  const t = new THREE.CanvasTexture(c);
+  t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding;
+  const pm = new THREE.PMREMGenerator(renderer);
+  envTex = pm.fromEquirectangular(t).texture; pm.dispose();
+})();
+
+// lights
+const ambient = new THREE.HemisphereLight(0xdfe6ee, 0x0a0b0c, .40);scene.add(ambient);
+scene.fog = new THREE.Fog(0x070809, 18, 42);
+const key = new THREE.DirectionalLight(0xffffff, 1.55);
+key.position.set(3, 7, 4); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 });
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.add(key);
+const rimL = new THREE.DirectionalLight(0xe6e4df, .9); rimL.position.set(-5, 3, -4); scene.add(rimL);
+const rimR = new THREE.DirectionalLight(0xbcd2ea, .8); rimR.position.set(5, 2.5, -4); scene.add(rimR);
+
+// Real illumination changes, with a matching studio backdrop and no new passes.
+const studios = {
+  graphite:{ambient:.40,key:1.55,left:.90,right:.80,exposure:1.00,back:'#2c3136',tint:0xbcd2ea},
+  gallery:{ambient:.62,key:1.86,left:1.05,right:.90,exposure:1.11,back:'#3b3c3e',tint:0xe8eef1},
+  twilight:{ambient:.36,key:1.29,left:.80,right:1.13,exposure:1.00,back:'#202b40',tint:0x8cbbff}
+};
+const finishes={carbon:0x292d32,titanium:0x666a6c,midnight:0x203448};
+let studio=studios.graphite;
+const bodyPaint=new Set();
+function applyStudio(){
+  studio=studios[$('studioPreset').value]||studios.graphite;
+  ambient.intensity=studio.ambient;key.intensity=studio.key;rimL.intensity=studio.left;
+  rimR.intensity=studio.right;rimR.color.setHex(studio.tint);renderer.toneMappingExposure=studio.exposure;
+  $('visual').style.setProperty('--studio-glow',studio.back);
+}
+function applyFinish(){
+  const hex=finishes[$('paintPreset').value]??finishes.carbon;
+  for(const m of bodyPaint)m.color.setHex(hex).convertSRGBToLinear();
+}
+$('studioPreset').addEventListener('change',applyStudio);$('paintPreset').addEventListener('change',applyFinish);
+
+// stage
+const stage = new THREE.Group(); scene.add(stage);
+const plinth = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.35, 3.42, PLINTH_TOP, 72),
+  new THREE.MeshStandardMaterial({ color: 0x17191b, metalness: .08, roughness: .72, envMap: envTex, envMapIntensity: .14 }));
+plinth.material.color.convertSRGBToLinear();
+plinth.position.y = PLINTH_TOP / 2; plinth.receiveShadow = true; stage.add(plinth);
+
+function ring(r, tube, col) {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 96),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .9 }));
+  m.rotation.x = Math.PI / 2; m.position.y = PLINTH_TOP + .002; stage.add(m); return m;
+}
+const ringA = ring(3.25, .008, 0x747a7b);
+
+(function ticks() { // degree ticks around the turntable, one draw call
+  const pts = [];
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2, long = i % 6 === 0, r0 = 3.02, r1 = long ? 3.2 : 3.12;
+    pts.push(Math.cos(a)*r0, PLINTH_TOP+.004, Math.sin(a)*r0, Math.cos(a)*r1, PLINTH_TOP+.004, Math.sin(a)*r1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  stage.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x59626e, transparent: true, opacity: .8 })));
+  const grid = new THREE.GridHelper(34, 34, 0x232a33, 0x141920);
+  grid.position.y = -.002; grid.material.transparent = true; grid.material.opacity = .025;
+  scene.add(grid);
+})();
+
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(190,205,225,.035)'); gr.addColorStop(.6, 'rgba(190,205,225,.008)'); gr.addColorStop(1, 'rgba(190,205,225,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+})();
+const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(9, 9),
+  new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.y = PLINTH_TOP + .01; stage.add(floorGlow);
+
+const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .5 }));
+shadowFloor.rotation.x = -Math.PI / 2; shadowFloor.position.y = -.001; shadowFloor.receiveShadow = true; scene.add(shadowFloor);
+
+// ---------- the car ----------
+const carRoot = new THREE.Group(); carRoot.rotation.order = 'YXZ'; scene.add(carRoot);
+const loader = new THREE.GLTFLoader();
+loader.load('models/trinetra_car_model.glb', async gltf => {
+  if (graphicsFailed) return;
+  try {
+    const model = gltf.scene;
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      bodyMeshes.push(o);
+      o.castShadow = true; o.receiveShadow = true;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+        if (!m || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
+        m.envMap = envTex;
+        const nm = m.name || '';
+        // Three r128 Color.set(hex) uses linear components; convert intended sRGB automotive swatches.
+        if (nm === 'Material.018') {          // main shell: clearcoat automotive paint
+          bodyPaint.add(m);m.color.set(0x292d32).convertSRGBToLinear(); m.metalness = .30; m.roughness = .31; m.envMapIntensity = 1.05;
+          if ('clearcoat' in m) { m.clearcoat = .70; m.clearcoatRoughness = .13; }
+        } else if (nm === 'Material.008') {   // tinted glasshouse
+          m.color.set(0x151b24).convertSRGBToLinear(); m.metalness = .28; m.roughness = .11; m.envMapIntensity = 1.35;
+        } else if (nm === 'Material.006') {   // satin trim and wheel faces
+          m.color.set(0x353a40).convertSRGBToLinear(); m.metalness = .62; m.roughness = .36; m.envMapIntensity = 1.10;
+        } else if (nm === 'Material.002') {   // lower body cladding
+          m.color.set(0x24272a).convertSRGBToLinear(); m.metalness = .12; m.roughness = .55; m.envMapIntensity = .82;
+        } else if (nm === 'Material.019') {   // side trim
+          m.color.set(0x292d33).convertSRGBToLinear(); m.metalness = .36; m.roughness = .39; m.envMapIntensity = 1.02;
+        } else if (nm === 'Material.020') {   // accent blade: brushed aluminium, no lime
+          m.color.set(0x929ba3).convertSRGBToLinear(); m.metalness = .80; m.roughness = .34; m.envMapIntensity = 1.12;
+        } else if (nm === 'Material.009') {   // tyre rubber
+          m.color.set(0x202122).convertSRGBToLinear(); m.metalness = 0; m.roughness = .94; m.envMapIntensity = .35;
+        } else if (nm === 'Material.012' || nm === 'Material.014') { // lamp lenses
+          m.roughness = .18; m.metalness = .1; m.envMapIntensity = 1.4;
+          m.emissiveIntensity = nm === 'Material.012' ? 2.4 : 1.9;
+        } else m.envMapIntensity = 1.2;
+        m.needsUpdate = true;
+      });
+    });
+    carRoot.add(model); model.updateMatrixWorld(true);
+    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    const k = 4.6 / (Math.max(size.x, size.y, size.z) || 1);
+    model.scale.setScalar(k); model.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(model), c = b.getCenter(new THREE.Vector3());
+    model.position.set(-c.x, PLINTH_TOP - b.min.y, -c.z);
+    model.updateMatrixWorld(true);
+    const {buildVehicleHardware}=await import('./vehicle-hardware.js');
+    if (graphicsFailed) return;
+    hardware=buildVehicleHardware(THREE,{parent:carRoot,model,envMap:envTex,mode:'showcase',centerZ:0,groundY:PLINTH_TOP});
+    hardware.selectPart(selId);
+    try {
+      const {buildHeroExterior}=await import('./hero-exterior.js');
+      if(!graphicsFailed){exterior=buildHeroExterior(THREE,{parent:carRoot,model,envMap:envTex,mode:'showcase'});exterior.selectPart(selId);}
+    } catch(error) { console.warn('Hero exterior detail unavailable',error); }
+    try {
+      const {createShowcaseEngineering}=await import('./showcase-engineering.js');
+      if(graphicsFailed)return;
+      engineering=createShowcaseEngineering(THREE,{root:carRoot,model,hardware,exterior,
+        controls:{slider:$('engineeringSpread'),value:$('engineeringValue'),xray:$('engineeringXray'),reset:$('engineeringReset')}});
+      updateCameraAction();
+    } catch(error) { console.warn('Engineering inspection unavailable',error); }
+    if(focusRequest)applyFocus(focusRequest);
+    setLoad(100,'Ready');window.__showcaseReady=true;
+    for (const id of ['spin','reset','sg','tg','studioPreset','paintPreset','rotateLeft','rotateRight','zoomIn','zoomOut']) $(id).disabled=false;
+    $('ld').classList.add('out');
+    status('Drag, zoom or select a part · camera is off',false);
+  } catch (e) { loadFail(e); }
+}, xhr => { if (xhr.total) setLoad(xhr.loaded / xhr.total * 100); }, loadFail);
+
+
+// ---------- real hardware raycast + projected callouts ----------
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pickPart(clientX, clientY) {
+  if (!hardware || !window.__showcaseReady) return false;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return false;
+  ndc.set((clientX - rect.left) / rect.width * 2 - 1, -(clientY - rect.top) / rect.height * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  // Pick actual hardware meshes supplied by the shared module. Internal
+  // hardware only enters the live pick list when its section is exposed.
+  const visible = mesh => {
+    for (let o=mesh;o;o=o.parent) if (!o.visible) return false;
+    return true;
+  };
+  const opaqueBody = raycaster.intersectObjects(bodyMeshes,false).find(x => visible(x.object)
+    && (Array.isArray(x.object.material) ? x.object.material : [x.object.material]).some(m=>m && (!m.transparent || m.opacity>=.95)));
+  const hit = raycaster.intersectObjects(hardware.pickList,true).find(x => {
+    if (!visible(x.object) || !x.object.userData.part) return false;
+    return !opaqueBody || x.distance <= opaqueBody.distance + .015
+      || x.object.userData.part===selId && ['compute','steering','brake','battery'].includes(selId);
+  });
+  if (hit) { selectPart(hit.object.userData.part); return true; }
+  return false;
+}
+const tmpV = new THREE.Vector3(), tmpC = new THREE.Vector3();
+const lookAt=new THREE.Vector3(0,.75,0),lookGoal=new THREE.Vector3(),focusPoint=new THREE.Vector3(),localAnchor=new THREE.Vector3();
+let currentElevation=.30;
+function clearFocus(){
+  focusMode='overview';focusRequest=null;focusYaw=null;focusHeight=.30;focusWeight=0;
+  $('viewMode').textContent='Free orbit';
+}
+applyFocus=id=>{
+  if(!hardware?.anchors[id])return;
+  const anchor=hardware.anchors[id];
+  carRoot.updateMatrixWorld(true);anchor.getWorldPosition(localAnchor);carRoot.worldToLocal(localAnchor);
+  // Align actual mount azimuth toward camera. Central internal or roof
+  // parts retain an elevated three-quarter engineering viewing angle.
+  const radial=Math.hypot(localAnchor.x,localAnchor.z);
+  const angle=radial>.35?-Math.atan2(localAnchor.x,localAnchor.z)+(Math.abs(localAnchor.x)<.35?.42:.18):.70;
+  focusYaw=yaw+Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
+  focusHeight=id==='battery'||id==='compute'?.60:id==='lidar'||id==='gps'?.46:id==='steering'?.43:.26;
+  focusWeight=CUTAWAY.has(id)?.52:.44;
+  zoomTarget=id==='battery'||id==='compute'?6.7:7.0;
+  setSpin(false);w=0;pitch=0;idle=0;
+};
+window.__showcase.projectPart=id=>{
+  const el=labelEls[id];if(!el||el.hidden||!window.__showcaseReady)return null;
+  const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};
+};
+function updateLabels() {
+  if (!hardware || !window.__showcaseReady) return;
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  if (!width || !height) return;
+  carRoot.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  carRoot.getWorldPosition(tmpC);
+  const occupied=[];
+  const ordered=PARTS.slice().sort((a,b)=>Number(b.id===selId)-Number(a.id===selId));
+  for (const part of ordered) {
+    const el = labelEls[part.id], anchor = hardware.anchors[part.id];
+    if (!anchor) { el.hidden = true; continue; }
+    anchor.getWorldPosition(tmpV);
+    const dx = tmpV.x - tmpC.x, dz = tmpV.z - tmpC.z;
+    const facing = Math.hypot(dx, dz) < .35 || part.id === selId ||
+      dx * (camera.position.x - tmpV.x) + dz * (camera.position.z - tmpV.z) > -.4;
+    tmpV.project(camera);
+    const valid = facing && Number.isFinite(tmpV.x) && Number.isFinite(tmpV.y)
+      && tmpV.z >= -1 && tmpV.z <= 1 && Math.abs(tmpV.x) < .96 && Math.abs(tmpV.y) < .94;
+    const px=(tmpV.x*.5+.5)*width,py=(-tmpV.y*.5+.5)*height;
+    const overlaps=occupied.some(p=>Math.hypot(p.x-px,p.y-py)<26);
+    const show=valid&&(!overlaps||document.activeElement===el);
+    el.hidden=!show;
+    if (show) {
+      occupied.push({x:px,y:py});
+      // Coordinates are relative to the canvas in the scrollable viewer,
+      // not to window dimensions. The centre is the real mesh anchor.
+      el.classList.toggle('left-label',px>width*.54);
+      el.style.left=px.toFixed(1)+'px';el.style.top=py.toFixed(1)+'px';
+    }
+  }
+}
+// ---------- local gesture engine ----------
+function releaseSlot(s) {
+  if(s===heldSlot){heldSlot=null;grabAt=0;w=0;}
+  Object.assign(s,{on:false,fresh:false,lm:null,palm:null,mid:null,hand:null,pinch:false,pc:0,
+    open:false,fist:false,oc:0,fc:0,lastX:null,lastY:null,lastPalm:null,vs:0,gv:0,jc:0});
+}
+function processGestures(r, now) {
+  if(!gestureMath)return;
+  const {validHand,measureHand,pinchGate,matchingHands,smoothing,dist,gesturePriority,trackingTiming,trackingGraceMs}=gestureMath;
+  const nextAspect=video.videoWidth>0&&video.videoHeight>0?video.videoWidth/video.videoHeight:16/9;
+  if(Math.abs(nextAspect-cameraAspect)>.05){slots.forEach(releaseSlot);twoPrev=twoAng=null;cameraAspect=nextAspect;}
+  const rawDt=(now-lastProc)/1000,{dt,reanchor:longGap}=trackingTiming(rawDt);lastProc=now;
+  if(rawDt>0&&rawDt<.55)trackingCadenceMs=trackingCadenceMs*.6+rawDt*400;
+  const dets=[];
+  for(let i=0;i<(r.multiHandLandmarks||[]).length&&dets.length<2;i++){
+    const lm=r.multiHandLandmarks[i],info=r.multiHandedness?.[i];
+    if(!validHand(lm))continue;
+    dets.push({lm,palm:measureHand(lm,cameraAspect).palm,hand:info?.score>=MIN_SCORE?info.label:null});
+  }
+  for(const s of slots)if(s.on&&now-s.seen>trackingGraceMs(trackingCadenceMs))releaseSlot(s);
+  const match=matchingHands(slots,dets,MATCH_DIST),alpha=smoothing(dt);
+  slots.forEach((s,i)=>{
+    const wasFresh=s.fresh; s.fresh=false;
+    const d=dets[match[i]];
+    if(!d){s.lastX=s.lastY=s.lastPalm=null;s.gv=s.vs=0;return}
+    const jump=s.on&&dist(d.palm,s.palm)>JUMP;
+    if(jump&&s.jc++<JUMP_FRAMES){s.lastX=s.lastY=s.lastPalm=null;s.gv=s.vs=0;return;}
+    const reanchor=!s.on||!wasFresh||jump||longGap;
+    if(reanchor){s.lastX=s.lastY=s.lastPalm=null;s.gv=s.vs=0;s.pc=0;s.oc=s.fc=0;}
+    s.on=true;s.fresh=true;s.seen=now;s.jc=0;s.hand=d.hand||s.hand;
+    if(!s.lm||reanchor)s.lm=d.lm.map(q=>({x:q.x,y:q.y}));
+    else s.lm.forEach((q,k)=>{q.x+=(d.lm[k].x-q.x)*alpha;q.y+=(d.lm[k].y-q.y)*alpha});
+    const m=measureHand(s.lm,cameraAspect);
+    pinchGate(s,measureHand(d.lm,cameraAspect).ratio); s.palm=m.palm;s.mid=m.mid;
+    s.oc=m.extended>=3&&!s.pinch?Math.min(s.oc+1,3):0;
+    s.fc=m.extended===0&&!s.pinch?Math.min(s.fc+1,3):0;
+    s.open=s.oc===3;s.fist=s.fc===3;s.palmScale=m.size;
+  });
+  const fresh=slots.filter(s=>s.fresh);
+  if(handAction==='explode'){
+    // This mode owns camera gestures only. All pointer/keyboard controls stay
+    // live, but rotate, zoom, spin and fist gestures never run simultaneously.
+    const state=engineering?.getState?.();
+    const pair=fresh.length===2&&fresh.every(s=>s.open&&!s.pinch)?fresh:null;
+    const manual=mouse.down||performance.now()-manualSliderAt<350;
+    const next=explodedGesture?.update({pair,amount:state?.amount,pointer:manual});
+    if(next!=null&&state){engineering.setAmount(next);idle=0;}
+    if(!mouse.down){w=0;idle=0;}brake=false;twoPrev=twoAng=null;
+    status(manual?'Explode · slider or pointer in control':
+      pair?'Explode · spread or close your hands':'Explode · show two open hands',!!pair&&!manual);
+    return;
+  }
+  const previous=heldSlot;
+  const recovering=!!previous?.on&&!previous.fresh;
+  if(previous?.fresh&&!previous.pinch){
+    if(!reduceMotion.matches&&!mouse.down)w=clamp(previous.gv*TAU*.8,-4,4);
+    heldSlot=null;
+  }
+  if(!heldSlot)heldSlot=fresh.find(s=>s.pinch)||null;
+  const grabber=heldSlot?.fresh?heldSlot:null;
+  const state=gesturePriority({pointer:mouse.down,pinch:!!grabber,grace:recovering,
+    fist:fresh.some(s=>s.fist),two:fresh.length===2&&fresh.every(s=>s.open)});
+  brake=state==='brake';if(brake)w=0;
+  if(state==='pinch'){
+    const g=grabber,c=g.mid;
+    if(g.lastX==null){g.lastX=c.x;g.lastY=c.y;g.gv=0;w=0;}
+    let dx=clamp((c.x-g.lastX)/cameraAspect,-.065,.065),dy=clamp(c.y-g.lastY,-.07,.07);
+    if(Math.abs(dx)>=DEADZONE){g.lastX=c.x;}else dx=0;
+    if(Math.abs(dy)>=DEADZONE){g.lastY=c.y;}else dy=0;
+    if(dx||dy)clearFocus();
+    yaw+=dx*TAU*.72;
+    if(!stageOn)pitch=clamp(pitch+dy*1.2,-.5,.5);
+    g.gv=g.gv*.6+(dx/dt)*.4;grabAt=now;idle=0;
+  }else{
+    for(const s of slots){s.lastX=s.lastY=null;s.gv=0;}
+    if(state==='recover'){w=0;grabAt=now;}
+  }
+  if(state==='two'){
+    const [a,b]=fresh,spread=dist(a.palm,b.palm),ang=Math.atan2(b.palm.y-a.palm.y,b.palm.x-a.palm.x);
+    if(twoPrev!=null&&spread>.10){
+      const ratio=twoPrev/spread;
+      let da=ang-twoAng;if(da>Math.PI)da-=TAU;if(da< -Math.PI)da+=TAU;
+      if(Math.abs(ratio-1)>.012){clearFocus();zoomTarget=clamp(zoomTarget*clamp(ratio,.93,1.07),5,16);twoPrev=spread;}
+      if(Math.abs(da)>.018){clearFocus();yaw-=clamp(da,-.12,.12);twoAng=ang;w=0;idle=0;}
+    }else{twoPrev=spread;twoAng=ang;}
+  }else{twoPrev=twoAng=null;}
+  for(const s of fresh){
+    if(state==='single'&&s.open&&s.lastPalm!=null)s.vs=s.vs*.6+((s.palm.x-s.lastPalm)/cameraAspect/dt)*.4;
+    else s.vs=0;
+    s.lastPalm=state==='single'&&s.open?s.palm.x:null;
+  }
+  const flick=state==='single'&&fresh.length===1&&fresh[0].open&&Math.abs(fresh[0].vs)>1.35?fresh[0]:null;
+  if(flick&&cool<=0&&!reduceMotion.matches){clearFocus();w=clamp(flick.vs*TAU*.65,-6,6);cool=.7;idle=0;}
+  if(state==='pointer')status('Pointer in control',true);
+  else if(state==='pinch')status('Pinch grab · turning',true);
+  else if(state==='two')status('Two open hands · steer and zoom',true);
+  else if(state==='recover')status('Holding view · finding your hand',false);
+  else if(fresh.length)status(brake?'Fist · braking':fresh[0].open?'Open palm · flick to spin':'Hand found · pinch to grab',true);
+  else status('Show a hand to the camera',false);
+}
+
+// ---------- optional camera, loaded and processed only with explicit opt-in ----------
+const video=$('cam'),pipC=$('sk'),sk=pipC.getContext('2d'),pw=320,ph=180,pipEl=$('pip'),tgBtn=$('tg');
+let camOn=false,camStarting=false,camToken=0,camStream=null,session=null,handScriptPromise=null;
+let manualSliderAt=-Infinity;
+$('engineeringSpread').addEventListener('input',()=>{manualSliderAt=performance.now();});
+const vizBtn=$('camViz'),vizModes=['Minimal','Spatial','Developer'],actionBtn=$('camAction');
+let cameraViz=1,handAction='orbit';
+function updateCameraAction(){
+  const available=!!(camOn&&engineering?.getState?.()?.movableCount);
+  actionBtn.hidden=!available;
+  actionBtn.setAttribute('aria-pressed',String(handAction==='explode'));
+  actionBtn.textContent='Hand action: '+(handAction==='explode'?'Explode':'Orbit');
+}
+actionBtn.onclick=()=>{
+  if(actionBtn.hidden)return;
+  handAction=handAction==='orbit'?'explode':'orbit';
+  explodedGesture?.reset();slots.forEach(releaseSlot);twoPrev=twoAng=null;w=0;idle=0;grabAt=0;
+  if(handAction==='explode')$('engineeringTools').open=true;
+  status(handAction==='explode'?'Explode · show two open hands':'Orbit · pinch to rotate',false);
+  updateCameraAction();
+};
+vizBtn.onclick=()=>{cameraViz=(cameraViz+1)%vizModes.length;cameraButton();};
+function cameraButton() {
+  $('trackingModel').disabled=camOn||camStarting;
+  tgBtn.textContent=camOn?'Disable camera':camStarting?'Cancel camera':'Enable camera';
+  tgBtn.setAttribute('aria-pressed',String(camOn||camStarting));tgBtn.classList.toggle('on',camOn||camStarting);
+  vizBtn.hidden=!camOn;vizBtn.textContent='Gestures: '+vizModes[cameraViz];
+  pipEl.classList.toggle('off',!camOn||cameraViz!==2);updateCameraAction();
+}
+function loadHandLibrary() {
+  if (typeof Hands==='function') return Promise.resolve();
+  if (handScriptPromise) return handScriptPromise;
+  handScriptPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src=MP+'hands.js';script.async=true;
+    let timeout;
+    const settle = ok => {clearTimeout(timeout);script.onload=null;script.onerror=null;
+      if(ok && typeof Hands==='function') resolve();
+      else {script.remove();reject(new Error('Hand model unavailable'));}
+    };
+    timeout=setTimeout(()=>settle(false),15000);
+    script.onload=()=>settle(true);script.onerror=()=>settle(false);document.head.append(script);
+  }).catch(err=>{handScriptPromise=null;throw err;});
+  return handScriptPromise;
+}
+function disposeTracker(tracker) {
+  if (!tracker) return;
+  tracker.closed=true;clearInterval(tracker.monitor);clearTimeout(tracker.fallback);
+  if(tracker.videoFrame!=null)video.cancelVideoFrameCallback?.(tracker.videoFrame);
+  if (tracker.raf) cancelAnimationFrame(tracker.raf);
+  const close=()=>{try{Promise.resolve(tracker.hands.close()).catch(()=>{});}catch{}};
+  if (tracker.pending) tracker.pending.finally(close).catch(()=>{}); else close();
+}
+function stopCam(message='Camera off · drag or select a part') {
+  camToken++;camStarting=false;camOn=false;
+  const previousDpr=session?.previousDpr;
+  disposeTracker(session);session=null;
+  if(camStream) camStream.getTracks().forEach(t=>t.stop());
+  camStream=null;video.pause();video.srcObject=null;handAction='orbit';explodedGesture?.reset();
+  slots.forEach(releaseSlot);w=0;grabAt=0;brake=false;twoPrev=null;twoAng=null;
+  if(sk)sk.clearRect(0,0,pw,ph);
+  cameraState='off';cameraButton();status(message,false);
+  if(previousDpr>1&&!graphicsFailed&&!renderer.getContext().isContextLost()){
+    renderer.setPixelRatio(previousDpr);resize();
+  }
+}
+async function startCam() {
+  if (camOn || camStarting || document.hidden || !window.__showcaseReady) return;
+  if(location.protocol==='file:'){status('Start a localhost server to load hand tracking',false);return;}
+  if(!navigator.mediaDevices?.getUserMedia){status('Camera needs HTTPS or localhost · mouse and touch work',false);return;}
+  const modelComplexity=Number($('trackingModel').value)===1?1:0;
+  const token=++camToken;camStarting=true;cameraState='starting';cameraButton();status('Waiting for camera permission…',false);
+  try {
+    const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:modelComplexity?640:480},height:{ideal:modelComplexity?360:270},frameRate:{ideal:30,max:30},facingMode:'user'},audio:false});
+    if(token!==camToken||document.hidden){stream.getTracks().forEach(t=>t.stop());return;}
+    camStream=stream;video.srcObject=stream;
+    for(const track of stream.getVideoTracks()) track.addEventListener('ended',()=>{if(token===camToken)stopCam('Camera ended · mouse and touch work');},{once:true});
+    await video.play();if(token!==camToken)return;
+    status('Loading optional hand tracking…',false);
+    [gestureMath]=await Promise.all([loadGestureMath(),loadHandLibrary()]);
+    if(token!==camToken||document.hidden)return;
+    explodedGesture=gestureMath.createExplodedGesture();
+    const hands=new Hands({locateFile:f=>MP+f});
+    const tracker={hands,closed:false,raf:0,videoFrame:null,pending:null,lastDetect:0,lastVideoTime:-1};
+    session=tracker;hands.setOptions({maxNumHands:2,modelComplexity,minDetectionConfidence:.6,minTrackingConfidence:.6});
+    hands.onResults(r=>{
+      if(tracker.closed||token!==camToken||document.hidden)return;
+      tracker.resultAt=performance.now();cameraState='on';
+      processGestures(r,tracker.resultAt);
+    });
+    lastProc=performance.now();trackingCadenceMs=65;
+    tracker.previousDpr=renderer.getPixelRatio();if(tracker.previousDpr>1){renderer.setPixelRatio(1);resize();}
+    camOn=true;camStarting=false;cameraState='loading';cameraButton();status('Starting tracker | then show your hand · pinch to rotate',false);
+    tracker.started=performance.now();
+    tracker.monitor=setInterval(()=>{
+      if(tracker.closed||token!==camToken)return;
+      const gap=performance.now()-(tracker.resultAt||tracker.started);
+      if(gap>1000&&slots.some(s=>s.on)){
+        slots.forEach(releaseSlot);twoPrev=twoAng=null;brake=false;explodedGesture?.reset();
+      }
+      if(gap>25000)stopCam('No tracking results | check local MediaPipe assets and retry');
+      else if(gap>4500)status(tracker.resultAt?'Tracking stalled | waiting for video':'Starting hand model | waiting for first result',false);
+    },1000);
+    function scheduleDetect(){
+      if(typeof video.requestVideoFrameCallback==='function'){
+        let delivered=false;
+        const run=t=>{if(delivered||tracker.closed)return;delivered=true;clearTimeout(tracker.fallback);tracker.videoFrame=null;detect(t);};
+        tracker.videoFrame=video.requestVideoFrameCallback(run);
+        tracker.fallback=setTimeout(()=>{
+          video.cancelVideoFrameCallback?.(tracker.videoFrame);
+          run(performance.now());
+        },180);
+      }
+      else tracker.raf=requestAnimationFrame(detect);
+    }
+    function detect(now) {
+      if(tracker.closed||token!==camToken||document.hidden||!camOn)return;
+      scheduleDetect();
+      if(!gestureMath.canDetectFrame({pending:tracker.pending,ready:video.readyState,now,lastDetect:tracker.lastDetect,currentTime:video.currentTime,lastVideoTime:tracker.lastVideoTime}))return;
+      tracker.lastDetect=now;tracker.lastVideoTime=video.currentTime;
+      let pending;
+      try { pending=Promise.resolve(hands.send({image:video})); }
+      catch(err){if(token===camToken)stopCam('Hand tracking unavailable · mouse and touch work');return;}
+      tracker.pending=pending;
+      pending.catch(err=>{console.error('MediaPipe frame failed',err);if(token===camToken)stopCam('Hand tracking unavailable · mouse and touch work');}).finally(()=>{
+        if(tracker.pending===pending)tracker.pending=null;
+      });
+    }
+    scheduleDetect();
+  }catch(e){
+    if(token!==camToken)return;
+    console.error('Camera startup',e);stopCam(e.name==='NotAllowedError'?'Camera permission declined · mouse and touch work'
+      :e.name==='NotFoundError'?'No camera found · mouse and touch work':'Camera or hand model unavailable · mouse and touch work');
+  }
+}
+function toggleCam(){if(camOn||camStarting)stopCam();else void startCam();}
+tgBtn.addEventListener('click',toggleCam);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&(camOn||camStarting))stopCam('Camera stopped while page is hidden · enable again to resume');
+});
+addEventListener('pagehide',event=>{if(camOn||camStarting)stopCam();if(!event.persisted)engineering?.dispose();});
+canvas.addEventListener('webglcontextlost',()=>{engineering?.dispose();if(camOn||camStarting)stopCam('Camera stopped · 3D viewer unavailable');});
+
+// ---------- stage and view controls ----------
+const sgBtn=$('sg'),spinBtn=$('spin');
+function setStage(on){
+  stageOn=on;stage.visible=on;carRoot.position.y=on?0:-PLINTH_TOP;
+  if(on)pitch=0;
+  sgBtn.textContent=on?'Stage on':'Stage off';sgBtn.setAttribute('aria-pressed',String(on));sgBtn.classList.toggle('on',on);
+}
+function setSpin(on){
+  autoSpin=on;idle=0;if(!on)w=0;else clearFocus();
+  spinBtn.setAttribute('aria-pressed',String(on));spinBtn.classList.toggle('on',on);
+}
+function resetView(){clearFocus();zoomTarget=8.4;yaw=.55;w=0;pitch=0;idle=0;}
+for(const [id,delta] of [['rotateLeft',-.16],['rotateRight',.16]])$(id).addEventListener('click',()=>{clearFocus();yaw+=delta;w=0;idle=0;});
+for(const [id,factor] of [['zoomIn',.92],['zoomOut',1.08]])$(id).addEventListener('click',()=>{clearFocus();zoomTarget=clamp(zoomTarget*factor,5,16);idle=0;});
+sgBtn.addEventListener('click',()=>setStage(!stageOn));
+spinBtn.addEventListener('click',()=>setSpin(!autoSpin));$('reset').addEventListener('click',resetView);
+setStage(true);setSpin(autoSpin);cameraButton();
+reduceMotion.addEventListener?.('change',e=>{if(e.matches)setSpin(false);});
+
+// ---------- mouse, pen, touch pinch, wheel and keyboard ----------
+const pointers=new Map();let touchDistance=null,gestureMulti=false;
+function canvasSize(){return Math.max(1,canvas.clientWidth);}
+function distanceTwo(){const [a,b]=Array.from(pointers.values());return Math.hypot(a.x-b.x,a.y-b.y);}
+canvas.addEventListener('pointerdown',e=>{
+  if(!window.__showcaseReady||e.button!==0&&e.pointerType!=='touch')return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,t:performance.now(),started:performance.now(),moved:false});
+  mouse.down=true;mouse.v=0;idle=0;
+  if(pointers.size===1){gestureMulti=false;touchDistance=null;}
+  else if(pointers.size===2){gestureMulti=true;touchDistance=distanceTwo();}
+  try{canvas.setPointerCapture(e.pointerId);}catch{}
+});
+canvas.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId);if(!p)return;
+  const now=performance.now(),dx=(e.clientX-p.x)/canvasSize(),dy=(e.clientY-p.y)/Math.max(1,canvas.clientHeight),dt=Math.max(.008,(now-p.t)/1000);
+  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>6)p.moved=true;
+  p.x=e.clientX;p.y=e.clientY;p.t=now;
+  if(pointers.size>=2){
+    const d=distanceTwo();
+    clearFocus();
+    if(touchDistance!==null&&d>4)zoomTarget=clamp(zoomTarget*clamp(touchDistance/d,.85,1.18),5,16);
+    touchDistance=d;mouse.v=0;
+  }else{
+    if(p.moved){clearFocus();yaw+=dx*TAU*.72;mouse.v=dx/dt;}
+    if(!stageOn)pitch=clamp(pitch+dy*1.2,-.5,.5);
+  }
+  idle=0;
+});
+function releasePointer(e,cancelled=false){
+  const p=pointers.get(e.pointerId);if(!p)return;
+  const before=pointers.size;
+  pointers.delete(e.pointerId);mouse.down=pointers.size>0;
+  if(before===1&&!cancelled&&!gestureMulti&&!p.moved&&Math.hypot(e.clientX-p.startX,e.clientY-p.startY)<6&&performance.now()-p.started<450){
+    if(pickPart(e.clientX,e.clientY)){touchDistance=null;gestureMulti=false;w=0;return;}
+  }
+  const stale=performance.now()-p.t>80;
+  if(!mouse.down){w=cancelled||gestureMulti||stale?0:clamp(mouse.v*TAU*.72,-4,4);touchDistance=null;gestureMulti=false;}
+  if(pointers.size===1)touchDistance=null;
+}
+canvas.addEventListener('pointerup',e=>releasePointer(e));
+canvas.addEventListener('pointercancel',e=>releasePointer(e,true));
+canvas.addEventListener('lostpointercapture',e=>releasePointer(e,true));
+canvas.addEventListener('wheel',e=>{if(!window.__showcaseReady)return;e.preventDefault();clearFocus();zoomTarget=clamp(zoomTarget*(e.deltaY>0?1.08:.92),5,16);idle=0;},{passive:false});
+addEventListener('keydown',e=>{
+  if(!window.__showcaseReady||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('button,a,input,textarea,select,[contenteditable]'))return;
+  const k=e.key.toLowerCase();
+  if(e.key==='ArrowLeft'){e.preventDefault();clearFocus();yaw-=.12;w=0;idle=0;}
+  else if(e.key==='ArrowRight'){e.preventDefault();clearFocus();yaw+=.12;w=0;idle=0;}
+  else if(k==='+'||k==='='){e.preventDefault();clearFocus();zoomTarget=clamp(zoomTarget*.92,5,16);}
+  else if(k==='-'||k==='_'){e.preventDefault();clearFocus();zoomTarget=clamp(zoomTarget*1.08,5,16);}
+  else if(k===' '){e.preventDefault();setSpin(!autoSpin);}
+  else if(k==='r')resetView();
+  else if(k==='h')toggleCam();
+  else if(k==='e'&&engineering){e.preventDefault();$('engineeringTools').open=true;$('engineeringSpread').focus();}
+  else if(k==='s')setStage(!stageOn);
+});
+
+// ---------- Optional local-only camera visualization ----------
+let pipT=0,overlayAt=0,ovDirty=false;
+const overlaySlots=now=>slots.filter(s=>s.fresh&&s.lm&&now-s.seen<Math.max(150,Math.min(600,trackingCadenceMs*2)));
+function drawPip(now){
+  if(!sk||!camOn||cameraViz!==2||video.readyState<2||now-pipT<66)return;
+  pipT=now;
+  const aspect=video.videoWidth/video.videoHeight||16/9;
+  const drawW=Math.min(pw,ph*aspect),drawH=Math.min(ph,pw/aspect),x=(pw-drawW)/2,y=(ph-drawH)/2;
+  sk.clearRect(0,0,pw,ph);sk.save();sk.setTransform(-1,0,0,1,pw,0);
+  sk.drawImage(video,x,y,drawW,drawH);sk.restore();
+  for(const s of overlaySlots(now)){
+    const point=i=>[x+(1-s.lm[i].x)*drawW,y+s.lm[i].y*drawH];
+    sk.strokeStyle='rgba(232,193,106,.82)';sk.lineWidth=1.3;sk.beginPath();
+    for(const [a,b] of HAND){sk.moveTo(...point(a));sk.lineTo(...point(b));}
+    sk.stroke();
+  }
+}
+function drawOverlay(now){
+  if(!og||(!camOn&&!ovDirty)||now-overlayAt<30)return;overlayAt=now;
+  const W=canvas.clientWidth,H=canvas.clientHeight;
+  if(ovDirty){og.clearRect(0,0,W,H);ovDirty=false;}
+  if(!camOn||cameraViz===2)return;
+  const known=overlaySlots(now).filter(s=>handAction==='explode'?s.open:cameraViz===1||s===heldSlot);
+  if(!known.length)return;
+  const width=Math.min(W,H*cameraAspect),height=Math.min(H,W/cameraAspect);
+  const map=q=>[(W-width)/2+q.x/cameraAspect*width,(H-height)/2+q.y*height];
+  og.lineWidth=1.5;og.lineCap='round';
+  og.strokeStyle='rgba(239,208,152,.79)';og.fillStyle='rgba(239,208,152,.9)';
+  if((cameraViz===1||handAction==='explode')&&known.length===2){
+    og.beginPath();og.moveTo(...map(known[0].palm));og.lineTo(...map(known[1].palm));og.stroke();
+  }
+  for(const s of known){
+    const [x,y]=map(s===heldSlot?s.mid:s.palm);
+    og.beginPath();og.arc(x,y,s===heldSlot?11:7,0,TAU);og.stroke();
+    og.beginPath();og.arc(x,y,2,0,TAU);og.fill();
+  }
+  ovDirty=true;
+}
+
+// ---------- render loop ----------
+let last = performance.now(), T = 0, shownDeg = -1, frameNo = 0, slowMs = 0, slowN = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05,(now-last)/1000);last=now;
+  if(document.hidden||!window.__showcaseReady)return;
+  T+=dt;
+  const dragging = mouse.down || (performance.now() - grabAt < 150);
+  if (!dragging) {
+    w *= Math.exp(-dt * (brake ? 5 : 1.4));
+    idle += dt;
+    if (autoSpin && idle > 2.2 && !brake) w += (AUTO - w) * Math.min(1, dt * 1.2);
+    yaw += w * dt;
+    pitch *= Math.exp(-dt * .8);
+  } else idle = 0;
+  if (cool > 0) cool -= dt;
+  const lerp=reduceMotion.matches?1:1-Math.exp(-dt*5);
+  if(focusYaw!==null)yaw+=(focusYaw-yaw)*lerp;
+  camDist += (zoomTarget - camDist) * lerp;
+  currentElevation+=(focusHeight-currentElevation)*lerp;
+  carRoot.rotation.set(stageOn ? 0 : pitch, yaw, 0);
+  carRoot.updateMatrixWorld(true);
+  lookGoal.set(0,.75,0);
+  if(focusRequest&&hardware?.anchors[focusRequest]){
+    hardware.anchors[focusRequest].getWorldPosition(focusPoint);
+    lookGoal.lerp(focusPoint,focusWeight);
+  }
+  lookAt.lerp(lookGoal,lerp);
+  camera.position.set(0,camDist*currentElevation,camDist);
+  camera.lookAt(lookAt);
+  ringA.material.opacity=.38;
+  flashE *= Math.exp(-dt * 3);
+  rimL.intensity = studio.left + flashE * 2.0;
+  const deg = Math.round((((yaw * 180 / Math.PI) % 360) + 360) % 360);
+  if (deg !== shownDeg) { shownDeg = deg; $('degN').textContent = deg + '°'; }
+  frameNo++;
+  if (hardware && !reduceMotion.matches) hardware.update(dt);
+  if(frameNo%2===0)updateLabels();
+  if (slowN >= 0 && dt > 0) { // one way adaptive quality: drop pixel ratio once if frames stay slow
+    slowMs += dt * 1000; slowN++;
+    if (slowN === 120) {
+      if (slowMs / slowN > 26 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); resize(); }
+      slowN = -1;
+    }
+  }
+  drawPip(now);drawOverlay(now);
+  try {renderer.render(scene,camera);}
+  catch(e){if(camOn||camStarting)stopCam();loadFail(e,'The 3D renderer stopped. Reload the showroom to try again.');}
+}
+requestAnimationFrame(frame);
+} catch(e) { loadFail(e,'The graphics setup failed. Reload or use the hardware catalogue without the 3D viewer.'); }
+})();
+</script></body></html>

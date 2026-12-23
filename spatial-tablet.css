@@ -1,0 +1,19 @@
+#driveTablet{width:min(var(--tablet-width,540px),calc(100vw - 24px),calc((100dvh - 155px)*1.83));right:var(--gap);bottom:calc(76px + env(safe-area-inset-bottom));padding:0;border-radius:21px;overflow:hidden;background:#f4f6fa;border:1px solid #fff9;box-shadow:0 18px 52px #0a142450,0 0 0 1px #15243921;transition:width .28s cubic-bezier(.22,.85,.25,1),border-radius .25s}
+#driveTablet[data-side=left]{right:auto;left:var(--gap)}
+#driveTablet[data-size=small]{--tablet-width:350px}
+#driveTablet[data-size=medium]{--tablet-width:450px}
+#driveTablet[data-size=large]{--tablet-width:540px}
+#driveTabletCanvas{border-radius:0;aspect-ratio:480/256}
+#driveTablet.spatial-max{z-index:31;bottom:50%;left:50%;right:auto;transform:translate(-50%,50%);width:min(1120px,calc(100vw - 24px),calc((100dvh - 72px)*1.82));border-radius:25px}
+.tablet-tools{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:4px 6px 4px 12px;background:#182230;color:#fff}
+.tablet-tools-title{min-width:0;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px system-ui;letter-spacing:.02em}
+.tablet-tools button,.tablet-tools select{border:0;min-height:29px;min-width:30px;border-radius:7px;padding:3px 7px;background:#ffffff18;color:#fff;font:600 11px system-ui}
+.tablet-tools option{background:#192435;color:#fff}
+#driveTabletToggle{padding:3px 8px}
+body.drive-tablet-open #speedo{display:none}
+@media(max-width:640px){#driveTablet{bottom:74px;width:min(var(--tablet-width,540px),calc(100vw - 20px),calc((100dvh - 190px)*1.83))}.tablet-tools button,.tablet-tools select{min-height:28px}}
+@media(prefers-reduced-motion:reduce){#driveTablet{transition:none}}
+#cockpitControls{display:none;position:fixed;z-index:22;left:var(--gap);bottom:var(--gap);padding:7px 13px;border:1px solid #ffffff35;border-radius:999px;background:#16212bd9;color:#fff;font-size:12px}
+body.cockpit #cockpitControls{display:block}
+body.cockpit:not(.cockpit-controls-visible):not([data-hud-mode=developer]) :is(#topbar,#bar,#hud,#tripCard){visibility:hidden;pointer-events:none}
+body.cockpit:not(.cockpit-controls-visible):not([data-hud-mode=developer]) #predPanel{visibility:hidden;pointer-events:none}

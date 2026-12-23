@@ -1,0 +1,30 @@
+/* TRINETRA Maps-only automotive navigation refinements. */
+#cityMap .mapInstruction{position:absolute;top:60px;left:12px;z-index:2;max-width:min(240px,calc(100% - 24px));background:#12334bef;box-shadow:0 8px 26px #0713215c;pointer-events:none}
+#cityMap .mapViewport{isolation:isolate}
+#cityMap .mapLayer{z-index:3}
+#cityMap #mapMini{position:absolute;left:10px;bottom:12px;width:80px;height:80px;border:1px solid #698197;border-radius:10px;box-shadow:0 4px 18px #0007;z-index:2}
+#cityMap #mapMini[hidden]{display:none}
+#cityMap #mapRoad{display:block;color:#b4cbdf;font-size:10px;margin-top:3px}
+#cityMap .mapJourney{padding:10px;background:#1a2a36;border:1px solid #344b5c;border-radius:11px;margin:0 0 12px}
+#cityMap .mapJourney strong,#cityMap .mapJourney small{display:block}
+#cityMap .mapJourney small{color:#b6cbdc;margin-top:5px}
+#cityMap .mapJourney small:empty{display:none}
+#cityMap .mapJourney>div{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+#cityMap .mapJourney button{font-size:11px;padding:7px 9px;min-height:34px}
+#cityMap #mapStart:not(:disabled){background:#93cbff;color:#102d43;border-color:#bedfff}
+#cityMap .mapJourney button:disabled{opacity:.42;cursor:default}
+#cityMap .mapRecentLabel{font-size:10px;letter-spacing:.05em;color:#a5bbce;margin:4px 0}
+body.map-light #cityMapCard{background:#f4f8fa;color:#163348;border-color:#b8cbd5}
+body.map-light #cityMap .mapViewport{background:#e7edf0}
+body.map-light #cityMap #mapStatus,body.map-light #cityMap .mapBrand em{color:#155982}
+body.map-light #cityMapHead span,body.map-light #cityMap small,body.map-light #cityMap .mapRecentLabel{color:#486377}
+body.map-light #cityMap .mapJourney,body.map-light #mapSearch,body.map-light #mapPlaces button{background:#e4edf3;border-color:#adc2ce;color:#183746}
+body.map-light #mapPlaces button[aria-pressed="true"]{background:#b9daf4;border-color:#598cba}
+body.map-light #cityMap #mapRoad{color:#bdd8ec}
+@media(max-width:650px){
+ #cityMap .mapInstruction{top:47px;left:8px;min-height:43px;max-width:174px;margin:0}
+ #cityMap #mapMini{width:56px;height:56px;left:8px;bottom:8px}
+ #cityMap .mapJourney{padding:7px;margin-bottom:6px}
+ #cityMap .mapJourney>div{margin-top:5px}
+ #cityMap .mapJourney button{min-height:36px}
+}

@@ -1,0 +1,44 @@
+/* Spatial driving shell: the road owns the whole viewport. No backdrop blur. */
+:root{--spatial-glass:rgba(15,19,24,.94);--spatial-edge:#edf4fc22;--spatial-ink:#f4f6f8;--spatial-muted:#b6bec7;--spatial-shadow:0 7px 22px #0005}
+#topbar{background:none;border:0;pointer-events:none;align-content:center;padding-inline:clamp(14px,2.2vw,28px)}
+#topbar :is(.viewNav,#headerStatus,#credit){pointer-events:auto}
+#topbar .brand{justify-self:start;color:#fff;text-shadow:0 1px 8px #000d,0 1px 2px #000;background:#111820bf;border:1px solid #ffffff20;border-radius:13px;padding:8px 10px;font-size:14px;letter-spacing:.13em}
+#topbar .brand small{display:none}
+#topbar .viewNav,#topbar #compassPill,#topbar #infoBtn,#hud.glass,#bar{
+  background:var(--spatial-glass);border-color:var(--spatial-edge);box-shadow:var(--spatial-shadow);color:var(--spatial-ink)
+}
+#topbar .viewNav{gap:2px;padding:3px}
+#topbar .viewNav button,#topbar .viewNav .navLink{padding:7px 12px;min-height:32px}
+#topbar .viewNav button.on{background:#eaf0f7;color:#111820;border-color:transparent}
+#topbar #compassPill{padding:7px 10px}
+#topbar #infoBtn{width:32px;height:32px;color:var(--spatial-ink)}
+#topbar #credit{background:var(--spatial-glass);border-color:var(--spatial-edge)}
+#hud.glass.mini,body.cockpit #hud.glass.mini{width:max-content;max-width:min(300px,calc(100vw - 24px));border-radius:999px}
+#hud #collapseBtn,body.cockpit #hud.mini #collapseBtn{grid-template-columns:16px minmax(0,1fr) 12px;min-height:44px;gap:8px;padding:8px 13px}
+#hud .islandMarker{width:16px;height:16px;background:none;border:0}
+#hud .islandCopy{gap:5px}
+#hud #state{font-size:13px;line-height:1.22;font-weight:650;letter-spacing:-.015em}
+#hud.mini #reason{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#hud:not(.mini) #reason{line-height:1.46;color:var(--spatial-muted)}
+#hud #hornTag{padding:3px 4px}
+#hud .islandChevron{width:6px;height:6px}
+#bar{padding:4px;gap:2px;border-radius:18px}
+@media(min-width:901px){
+  #bar button{width:45px;height:44px;min-width:45px;min-height:44px;padding:0;gap:0;font-size:0;line-height:0;border-radius:13px}
+  #bar button::before{width:19px;height:19px}
+  #bar button:focus-visible{outline-offset:-3px}
+}
+@media(max-width:900px){
+  #topbar{grid-template-rows:42px 42px}
+  #topbar .viewNav button,#topbar .viewNav .navLink{min-height:40px;padding:9px 12px}
+  #topbar #infoBtn{width:40px;height:40px}
+  #bar button{min-height:44px}
+}
+@media(hover:hover) and (pointer:fine){
+  #bar,#topbar .viewNav,#topbar .brand,#topbar #headerStatus{transition:opacity .25s ease}
+  body.drive-at-ease #bar:not(:hover):not(:focus-within):not(:has([aria-expanded=true])),
+  body.drive-at-ease #topbar .viewNav:not(:hover):not(:focus-within),
+  body.drive-at-ease #topbar .brand,
+  body.drive-at-ease #topbar #headerStatus:not(:hover):not(:focus-within):not(:has(.alert)){opacity:.82}
+}
+@media(prefers-reduced-motion:reduce){#bar,#topbar .viewNav,#topbar .brand,#topbar #headerStatus{transition:none}}

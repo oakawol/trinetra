@@ -1,0 +1,37 @@
+/* Lightweight automotive glass. Opacity is compositing, not backdrop sampling. */
+:root{--auto-glass:rgba(14,17,21,.95);--auto-outline:#edf4fc24;--auto-surface:#e9f2ff0b;--auto-text:#f5f7fa;--auto-muted:#acb5bf;--auto-shadow:0 8px 26px #0005}
+.glass{background:var(--auto-glass);border-color:var(--auto-outline);box-shadow:var(--auto-shadow)}
+#hud.glass,body.cockpit #hud.mini{
+  left:50%;top:calc(var(--header) + 10px);transform:translateX(-50%);
+  width:min(380px,calc(100vw - 28px));max-height:min(590px,calc(100dvh - var(--header) - 105px));
+  display:block;padding:0;z-index:19;border-radius:22px;background:var(--auto-glass);
+  border:1px solid var(--auto-outline);box-shadow:var(--auto-shadow);scrollbar-width:thin;
+}
+#hud.glass.mini,body.cockpit #hud.glass.mini{width:min(326px,calc(100vw - 28px));border-radius:32px;padding:0;overflow:hidden}
+#hud #collapseBtn,body.cockpit #hud.mini #collapseBtn{
+  display:grid;grid-template-columns:28px minmax(0,1fr) 19px;gap:10px;width:100%;height:auto;min-height:57px;
+  align-items:center;text-align:left;padding:8px 12px;border:0;border-radius:20px;background:transparent;color:var(--auto-text);white-space:normal;
+}
+#hud #collapseBtn:focus-visible{outline-offset:-4px}
+#hud #collapseBtn:hover{background:var(--auto-surface)}
+#hud .islandMarker{display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--auto-outline);border-radius:50%;background:var(--auto-surface)}
+#hud .islandMarker #statusDot{width:7px;height:7px;border:0;box-shadow:none}
+#hud .islandCopy{min-width:0;display:grid;gap:4px}
+#hud .islandTop{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+#hud .islandKicker{flex-basis:100%;font-size:9px;letter-spacing:.08em;font-weight:600;color:var(--auto-muted);text-transform:uppercase}
+#hud #state{font-size:14px;letter-spacing:-.02em;font-weight:650;line-height:1.05;color:var(--auto-text);overflow-wrap:anywhere}
+#hud #reason,#hud.mini #reason{display:block;font-size:11px;line-height:1.3;color:var(--auto-muted);margin:0}
+#hud.mini #reason{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hud #hornTag{margin:0;font-size:7px;line-height:1;background:#ffc474}
+#hud .islandChevron{width:8px;height:8px;margin:auto;border:solid var(--auto-muted);border-width:0 1.5px 1.5px 0;transform:rotate(225deg)}
+#hud.mini .islandChevron{transform:rotate(45deg)}
+#hud .analysisDetails{margin:0 12px 12px;padding:10px 2px 0;border-top:1px solid var(--auto-outline)}
+/* The view already has a selected Cockpit navigation tab. Avoid duplicate
+   decoration in the same sightline as the live decision indicator. */
+body.cockpit #cockpitHud{display:none}
+@media(max-width:900px){
+  #hud.glass,body.cockpit #hud.glass.mini{top:calc(var(--header) + 6px);max-height:calc(100dvh - var(--header) - 112px)}
+  body.showPred #hud.glass{display:block}
+  body.showPred:not(.cockpit) #predPanel{top:calc(var(--header) + 83px);max-height:calc(100dvh - var(--header) - 192px);overflow:auto}
+  #hud #collapseBtn{min-height:65px}
+}
