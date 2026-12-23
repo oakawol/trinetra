@@ -1,0 +1,449 @@
+[
+  {
+    "filename": "casual-walker-lod1.glb",
+    "page": "https://tevy.dev/models/casual-walker",
+    "source": "https://tevy.dev/models/casual-walker/v1/lod1.glb",
+    "publisher": "tevy.dev",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "ed578eebe688843f684391719158a08bf454665fd63f16df6b4745a57cffda9f",
+    "bytes": 671280,
+    "triangles": 8999,
+    "primitives": 1,
+    "sourceDimensions": {
+      "x": 1.367,
+      "y": 1.788,
+      "z": 0.38
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "skinJoints": [
+      55
+    ],
+    "clips": [
+      {
+        "name": "idle",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "look_around",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "walk",
+        "duration": 1.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "wave",
+        "duration": 3.633333444595337,
+        "channels": 165
+      }
+    ],
+    "textures": [
+      {
+        "name": "casual-walker_normal1",
+        "size": [
+          512,
+          512
+        ],
+        "mips": 10,
+        "bytes": 201157
+      },
+      {
+        "name": "casual-walker_color1",
+        "size": [
+          1024,
+          1024
+        ],
+        "mips": 11,
+        "bytes": 156943
+      },
+      {
+        "name": "casual-walker_rough1",
+        "size": [
+          256,
+          256
+        ],
+        "mips": 9,
+        "bytes": 47437
+      }
+    ],
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "filename": "casual-walker-lod2.glb",
+    "page": "https://tevy.dev/models/casual-walker",
+    "source": "https://tevy.dev/models/casual-walker/v1/lod2.glb",
+    "publisher": "tevy.dev",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "9ae23cac191eb57ca75750b9af94afb0c909ab257b6868843a4de6cf16004734",
+    "bytes": 250212,
+    "triangles": 1799,
+    "primitives": 1,
+    "sourceDimensions": {
+      "x": 1.367,
+      "y": 1.788,
+      "z": 0.38
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "skinJoints": [
+      55
+    ],
+    "clips": [
+      {
+        "name": "idle",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "look_around",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "walk",
+        "duration": 1.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "wave",
+        "duration": 3.633333444595337,
+        "channels": 165
+      }
+    ],
+    "textures": [
+      {
+        "name": "casual-walker_color2",
+        "size": [
+          512,
+          512
+        ],
+        "mips": 10,
+        "bytes": 55520
+      },
+      {
+        "name": "casual-walker_rough2",
+        "size": [
+          128,
+          128
+        ],
+        "mips": 8,
+        "bytes": 14698
+      }
+    ],
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "filename": "hiker-lod1.glb",
+    "page": "https://tevy.dev/models/hiker",
+    "source": "https://tevy.dev/models/hiker/v1/lod1.glb",
+    "publisher": "tevy.dev",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "bbf5f07bf23991a967cd29ef6c692d852047f1fc0d6860f689108e8e485b2f6e",
+    "bytes": 614708,
+    "triangles": 8999,
+    "primitives": 1,
+    "sourceDimensions": {
+      "x": 1.249,
+      "y": 1.702,
+      "z": 0.568
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "skinJoints": [
+      55
+    ],
+    "clips": [
+      {
+        "name": "idle",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "look_around",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "walk",
+        "duration": 1.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "wave",
+        "duration": 3.633333444595337,
+        "channels": 165
+      }
+    ],
+    "textures": [
+      {
+        "name": "hiker_normal1",
+        "size": [
+          512,
+          512
+        ],
+        "mips": 10,
+        "bytes": 158320
+      },
+      {
+        "name": "hiker_color1",
+        "size": [
+          1024,
+          1024
+        ],
+        "mips": 11,
+        "bytes": 143875
+      },
+      {
+        "name": "hiker_rough1",
+        "size": [
+          256,
+          256
+        ],
+        "mips": 9,
+        "bytes": 43566
+      }
+    ],
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "filename": "hiker-lod2.glb",
+    "page": "https://tevy.dev/models/hiker",
+    "source": "https://tevy.dev/models/hiker/v1/lod2.glb",
+    "publisher": "tevy.dev",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "faafc8e6a6bb577cf2f945334ce9b8e863d31eac44841fbf046f5ae7e3f33406",
+    "bytes": 251732,
+    "triangles": 1800,
+    "primitives": 1,
+    "sourceDimensions": {
+      "x": 1.249,
+      "y": 1.702,
+      "z": 0.568
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "skinJoints": [
+      55
+    ],
+    "clips": [
+      {
+        "name": "idle",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "look_around",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "walk",
+        "duration": 1.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "wave",
+        "duration": 3.633333444595337,
+        "channels": 165
+      }
+    ],
+    "textures": [
+      {
+        "name": "hiker_color2",
+        "size": [
+          512,
+          512
+        ],
+        "mips": 10,
+        "bytes": 55615
+      },
+      {
+        "name": "hiker_rough2",
+        "size": [
+          128,
+          128
+        ],
+        "mips": 8,
+        "bytes": 13452
+      }
+    ],
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "filename": "road-worker-lod1.glb",
+    "page": "https://tevy.dev/models/road-worker",
+    "source": "https://tevy.dev/models/road-worker/v1/lod1.glb",
+    "publisher": "tevy.dev",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "a7b66ac6b58404ad4d076b25dd77412191ef2462c6f5f06e72eb9cd854d4d17b",
+    "bytes": 628044,
+    "triangles": 8999,
+    "primitives": 1,
+    "sourceDimensions": {
+      "x": 1.411,
+      "y": 1.839,
+      "z": 0.396
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "skinJoints": [
+      55
+    ],
+    "clips": [
+      {
+        "name": "idle",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "look_around",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "walk",
+        "duration": 1.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "wave",
+        "duration": 3.633333444595337,
+        "channels": 165
+      }
+    ],
+    "textures": [
+      {
+        "name": "road-worker_normal1",
+        "size": [
+          512,
+          512
+        ],
+        "mips": 10,
+        "bytes": 158526
+      },
+      {
+        "name": "road-worker_color1",
+        "size": [
+          1024,
+          1024
+        ],
+        "mips": 11,
+        "bytes": 149674
+      },
+      {
+        "name": "road-worker_rough1",
+        "size": [
+          256,
+          256
+        ],
+        "mips": 9,
+        "bytes": 48563
+      }
+    ],
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "filename": "road-worker-lod2.glb",
+    "page": "https://tevy.dev/models/road-worker",
+    "source": "https://tevy.dev/models/road-worker/v1/lod2.glb",
+    "publisher": "tevy.dev",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "6da3901a1d681887465874c153d32b5c01b0107bf9b5fb88ea61977c87e5d3ab",
+    "bytes": 253596,
+    "triangles": 1799,
+    "primitives": 1,
+    "sourceDimensions": {
+      "x": 1.411,
+      "y": 1.839,
+      "z": 0.396
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "skinJoints": [
+      55
+    ],
+    "clips": [
+      {
+        "name": "idle",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "look_around",
+        "duration": 5.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "walk",
+        "duration": 1.0333333015441895,
+        "channels": 165
+      },
+      {
+        "name": "wave",
+        "duration": 3.633333444595337,
+        "channels": 165
+      }
+    ],
+    "textures": [
+      {
+        "name": "road-worker_color2",
+        "size": [
+          512,
+          512
+        ],
+        "mips": 10,
+        "bytes": 55561
+      },
+      {
+        "name": "road-worker_rough2",
+        "size": [
+          128,
+          128
+        ],
+        "mips": 8,
+        "bytes": 15074
+      }
+    ],
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  }
+]

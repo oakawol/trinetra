@@ -47,3 +47,10 @@ input[type=range]{display:block;width:100%;margin:11px 0 0;accent-color:white;he
 .sos-demo-ambulance{width:68px}.sos-demo-copy,.sos-demo-test{font-size:13px;line-height:1.5;color:#bbb;margin:16px 0}.sos-demo-status{margin-top:15px}
 .sos-demo-test button{margin:10px 0}
 @media(max-width:370px){nav a{font-size:11px;padding:8px 7px}.layers span,.layers button{padding:9px}.intro h1{font-size:28px}}
+#scanStatus{position:absolute;top:23%;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:30px;background:#161617e6;box-shadow:0 6px 32px #0003;border:1px solid #ffffff25;font-size:15px;letter-spacing:-.025em;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.scanning #scanStatus:before{content:"";display:inline-block;vertical-align:-2px;margin-right:9px;width:12px;height:12px;border-radius:50%;border:1.6px solid #ffffff40;border-top-color:white;animation:sweep 800ms linear infinite}
+.scanning #tag{opacity:0}
+.scanning .summary:after{content:"";display:block}
+@keyframes sweep{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.scanning #scanStatus:before{animation:none}}
+@media(max-width:700px){#scanStatus{top:29%;font-size:13px}}

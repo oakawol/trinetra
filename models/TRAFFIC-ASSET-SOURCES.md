@@ -8,7 +8,7 @@ Original GLBs and simulation footprint are unchanged. These assets are publisher
   - 1,161,284 bytes, SHA-256 `5cd53b004909ae00192ebdb3d7a297022a63caecc55fa234dc42b1173596177b`; 18,484 triangles, 18 primitives, embedded JPEG dimensions [(2048, 2048), (2048, 2048), (2048, 2048), (64, 256), (64, 256)]; measured source X/Y/Z bounds (1.8559, 1.5342, 4.0637) m. Y up, +Z forward.
 
 ## Runtime derivatives
-The local `optimize-traffic-textures.py` reproducibly reduces only the three 2048×2048 JPEG maps in each original to 1024×1024; all geometry buffers and scene/material references are preserved. Expected uncompressed mipmapped RGBA texture memory for the three large maps drops from roughly 64 MiB to 16 MiB per asset. Actual GPU allocation depends on the driver. Originals included for attribution and future asset work; the simulator loads only these derivatives plus the original legacy models.
+The local `optimize-traffic-textures.py` reproducibly reduces only the three 2048×2048 JPEG maps in each original to 1024×1024; all geometry buffers and scene/material references are preserved. Expected uncompressed mipmapped RGBA texture memory for the three large maps drops from roughly 64 MiB to 16 MiB per asset. Actual GPU allocation depends on the driver. Originals available from the publisher links above; the simulator loads only these derivatives plus the original legacy models.
 
 - `traffic-hatchback.runtime.glb`: 979,500 bytes, SHA-256 `d5ca5b3fb54fb8467ec124e9c1f1b622a2ce32bcd36d14b60a1e826fb39c9ebb`.
 - `traffic-tuk-tuk.runtime.glb`: 746,088 bytes, SHA-256 `7e1eb777991150d90541ddd93ea67e697e7f8735eb146a0c84f074ec19a23bf4`.

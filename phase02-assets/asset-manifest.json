@@ -1,0 +1,342 @@
+[
+  {
+    "filename": "kei-van-lod1.glb",
+    "source": "https://tevy.dev/models/kei-van/v1/lod1.glb",
+    "page": "https://tevy.dev/models/kei-van",
+    "creator": "tevy.dev (publisher)",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "ed9dd81b81ba9e3cdcf869fbcf71ab1d0b4b2ef891c13be9bb6192fbf5d9151d",
+    "bytes": 282528,
+    "triangles": 12800,
+    "primitives": 69,
+    "sourceDimensions": {
+      "x": 1.78,
+      "y": 2.034,
+      "z": 3.395
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ],
+    "embeddedTextures": [
+      {
+        "name": "body_ao",
+        "mime": "image/ktx2",
+        "size": [
+          512,
+          512
+        ],
+        "bytes": 90522,
+        "mips": 10
+      },
+      {
+        "name": "tire_normal",
+        "mime": "image/ktx2",
+        "size": [
+          256,
+          1024
+        ],
+        "bytes": 12178,
+        "mips": 11
+      }
+    ],
+    "parts": [
+      "wheel_FL",
+      "wheel_FR",
+      "wheel_RL",
+      "wheel_RR",
+      "steer_FL",
+      "steer_FR",
+      "steering_wheel",
+      "door_FL",
+      "door_FR",
+      "door_slide_L",
+      "door_slide_R",
+      "tailgate"
+    ]
+  },
+  {
+    "filename": "kei-van-lod2.glb",
+    "source": "https://tevy.dev/models/kei-van/v1/lod2.glb",
+    "page": "https://tevy.dev/models/kei-van",
+    "creator": "tevy.dev (publisher)",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "bf6a164dbdc0a995e58729d7430fa7c07b0c2f620193df05b5c8ceb1f48ea1c9",
+    "bytes": 111884,
+    "triangles": 4050,
+    "primitives": 64,
+    "sourceDimensions": {
+      "x": 1.78,
+      "y": 2.034,
+      "z": 3.395
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ],
+    "embeddedTextures": [
+      {
+        "name": "tire_normal",
+        "mime": "image/ktx2",
+        "size": [
+          256,
+          1024
+        ],
+        "bytes": 12166,
+        "mips": 11
+      }
+    ],
+    "parts": [
+      "wheel_FL",
+      "wheel_FR",
+      "wheel_RL",
+      "wheel_RR",
+      "steer_FL",
+      "steer_FR",
+      "steering_wheel",
+      "door_FL",
+      "door_FR",
+      "door_slide_L",
+      "door_slide_R",
+      "tailgate"
+    ]
+  },
+  {
+    "filename": "motor-scooter-lod1.glb",
+    "source": "https://tevy.dev/models/motor-scooter/v1/lod1.glb",
+    "page": "https://tevy.dev/models/motor-scooter",
+    "creator": "tevy.dev (publisher)",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "411c8e0fa824983a9cbf89c4d416665f2c782382c3d2a49fdce51d0d9233e82d",
+    "bytes": 957120,
+    "triangles": 12072,
+    "primitives": 17,
+    "sourceDimensions": {
+      "x": 0.712,
+      "y": 1.299,
+      "z": 1.849
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ],
+    "embeddedTextures": [
+      {
+        "name": "nrm1",
+        "mime": "image/ktx2",
+        "size": [
+          1024,
+          1024
+        ],
+        "bytes": 396604,
+        "mips": 11
+      },
+      {
+        "name": "col1",
+        "mime": "image/ktx2",
+        "size": [
+          1024,
+          1024
+        ],
+        "bytes": 183175,
+        "mips": 11
+      },
+      {
+        "name": "rough1",
+        "mime": "image/ktx2",
+        "size": [
+          512,
+          512
+        ],
+        "bytes": 186700,
+        "mips": 10
+      }
+    ],
+    "parts": [
+      "fork",
+      "wheel_F",
+      "wheel_R",
+      "kickstand",
+      "lid"
+    ]
+  },
+  {
+    "filename": "motor-scooter-lod2.glb",
+    "source": "https://tevy.dev/models/motor-scooter/v1/lod2.glb",
+    "page": "https://tevy.dev/models/motor-scooter",
+    "creator": "tevy.dev (publisher)",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "5a82ace8e1359d6712be4ec6a4dd7900c4a1968dfc522361957120a91e8f266b",
+    "bytes": 217064,
+    "triangles": 5174,
+    "primitives": 17,
+    "sourceDimensions": {
+      "x": 0.712,
+      "y": 1.299,
+      "z": 1.849
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ],
+    "embeddedTextures": [
+      {
+        "name": "low_color",
+        "mime": "image/ktx2",
+        "size": [
+          512,
+          512
+        ],
+        "bytes": 65709,
+        "mips": 10
+      },
+      {
+        "name": "low_rough",
+        "mime": "image/ktx2",
+        "size": [
+          256,
+          256
+        ],
+        "bytes": 53840,
+        "mips": 9
+      }
+    ],
+    "parts": [
+      "fork",
+      "wheel_F",
+      "wheel_R",
+      "kickstand",
+      "lid"
+    ]
+  },
+  {
+    "filename": "non-step-city-bus-lod1.glb",
+    "source": "https://tevy.dev/models/non-step-city-bus/v1/lod1.glb",
+    "page": "https://tevy.dev/models/non-step-city-bus",
+    "creator": "tevy.dev (publisher)",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "29ebed6e7523d2cb08620c19aaa45bccb07eb159a57934ec0d64f248f74af527",
+    "bytes": 278332,
+    "triangles": 13102,
+    "primitives": 69,
+    "sourceDimensions": {
+      "x": 3.052,
+      "y": 3.054,
+      "z": 11.39
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ],
+    "embeddedTextures": [
+      {
+        "name": "body_ao",
+        "mime": "image/ktx2",
+        "size": [
+          512,
+          512
+        ],
+        "bytes": 77855,
+        "mips": 10
+      },
+      {
+        "name": "tire_normal",
+        "mime": "image/ktx2",
+        "size": [
+          256,
+          1024
+        ],
+        "bytes": 12163,
+        "mips": 11
+      }
+    ],
+    "parts": [
+      "wheel_FL",
+      "wheel_FR",
+      "wheel_RL",
+      "wheel_RR",
+      "steer_FL",
+      "steer_FR",
+      "steering_wheel",
+      "door_front_a",
+      "door_front_b",
+      "door_mid",
+      "door_rear"
+    ]
+  },
+  {
+    "filename": "non-step-city-bus-lod2.glb",
+    "source": "https://tevy.dev/models/non-step-city-bus/v1/lod2.glb",
+    "page": "https://tevy.dev/models/non-step-city-bus",
+    "creator": "tevy.dev (publisher)",
+    "license": "CC0-1.0",
+    "version": 1,
+    "sha256": "1a6255be20c598ba45b1e76ee308e1245c1323920027e2e613d88804dd550653",
+    "bytes": 113620,
+    "triangles": 4534,
+    "primitives": 58,
+    "sourceDimensions": {
+      "x": 3.052,
+      "y": 3.054,
+      "z": 11.39
+    },
+    "units": "meters",
+    "up": "+Y",
+    "forward": "+Z",
+    "requiredExtensions": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ],
+    "embeddedTextures": [
+      {
+        "name": "tire_normal",
+        "mime": "image/ktx2",
+        "size": [
+          256,
+          1024
+        ],
+        "bytes": 12151,
+        "mips": 11
+      }
+    ],
+    "parts": [
+      "wheel_FL",
+      "wheel_FR",
+      "wheel_RL",
+      "wheel_RR",
+      "steer_FL",
+      "steer_FR",
+      "steering_wheel",
+      "door_front_a",
+      "door_front_b",
+      "door_mid",
+      "door_rear"
+    ]
+  }
+]

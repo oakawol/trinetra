@@ -4,7 +4,9 @@ export const OBSTACLE_TYPES = Object.freeze({
   auto: {label:'Auto-rickshaw', file:'traffic-tuk-tuk.runtime.glb', height:1.8},
   person: {label:'Pedestrian', file:'person.glb', height:1.75},
   injured: {label:'Injured person (NPC)', file:'person.glb', height:1.75},
-  cow: {label:'Animal', file:'cow.glb', height:1.4},
+  cow: {label:'Cow', file:'cow.glb', height:1.4},
+  dog: {label:'Dog',file:'dog.glb',height:.73},
+  car: {label:'Car',file:'car.glb',height:1.55},
   truck: {label:'Truck', file:'truck.glb', height:2.6},
 });
 export const FRONT_BUMPER = 2.3;

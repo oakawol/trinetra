@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "slug": "hiker",
+  "name": "Hiker",
+  "category": "people",
+  "tags": [
+    "person",
+    "pedestrian",
+    "character",
+    "rigged",
+    "animated",
+    "hiker",
+    "backpack",
+    "outdoor"
+  ],
+  "description": "Woman on a day hike: two-tone outdoor jacket, walking trousers, leather hiking boots and a day pack. Rigged with a 56-bone humanoid skeleton and four looping animations (idle, walk, wave, look_around). Origin on the ground between the feet, facing +Z.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-26",
+  "updated": "2026-10-26",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 1.249,
+    "y": 1.702,
+    "z": 0.568
+  },
+  "parts": [],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 5.033
+    },
+    {
+      "name": "look_around",
+      "duration": 5.033
+    },
+    {
+      "name": "walk",
+      "duration": 1.033
+    },
+    {
+      "name": "wave",
+      "duration": 3.633
+    }
+  ],
+  "wind": false,
+  "preview": "/models/hiker/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/hiker/v1/lod0.glb",
+      "bytes": 1600832,
+      "sha256": "b9501891adfc528f7c5d33271a71b4cdb183371b30353892eb239ceb0e3d33fd",
+      "triangles": 27999
+    },
+    {
+      "lod": 1,
+      "path": "/models/hiker/v1/lod1.glb",
+      "bytes": 614708,
+      "sha256": "bbf5f07bf23991a967cd29ef6c692d852047f1fc0d6860f689108e8e485b2f6e",
+      "triangles": 8999
+    },
+    {
+      "lod": 2,
+      "path": "/models/hiker/v1/lod2.glb",
+      "bytes": 251732,
+      "sha256": "faafc8e6a6bb577cf2f945334ce9b8e863d31eac44841fbf046f5ae7e3f33406",
+      "triangles": 1800
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-26",
+      "changes": "First release.",
+      "preview": "/models/hiker/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/hiker/v1/lod0.glb",
+          "bytes": 1600832,
+          "sha256": "b9501891adfc528f7c5d33271a71b4cdb183371b30353892eb239ceb0e3d33fd",
+          "triangles": 27999
+        },
+        {
+          "lod": 1,
+          "path": "/models/hiker/v1/lod1.glb",
+          "bytes": 614708,
+          "sha256": "bbf5f07bf23991a967cd29ef6c692d852047f1fc0d6860f689108e8e485b2f6e",
+          "triangles": 8999
+        },
+        {
+          "lod": 2,
+          "path": "/models/hiker/v1/lod2.glb",
+          "bytes": 251732,
+          "sha256": "faafc8e6a6bb577cf2f945334ce9b8e863d31eac44841fbf046f5ae7e3f33406",
+          "triangles": 1800
+        }
+      ]
+    }
+  ]
+}

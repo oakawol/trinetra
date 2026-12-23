@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TRINETRA Test Drive</title><meta name="trinetra-release" content="v5-phase07-local">
 <meta name="claude:search" content="A 3D autonomous-car test ground. The car drives itself through an Indian street scene using a virtual LiDAR, adapts to virtual road users and reports every decision. Includes minimap, day/night, fog, trip stats and collision tracking.">
-<link rel="stylesheet" href="./simulation-ui.css"><link rel="stylesheet" href="./automotive-shell.css"><link rel="stylesheet" href="./spatial-tablet.css"><link rel="stylesheet" href="./automotive-speed.css"><link rel="stylesheet" href="./automotive-status.css"><link rel="stylesheet" href="./automotive-maps.css"><link rel="stylesheet" href="./spatial-shell.css"><link rel="stylesheet" href="./urban-ui.css"><script src="./narrator.js" defer></script></head><body>
+<link rel="stylesheet" href="./simulation-ui.css"><link rel="stylesheet" href="./automotive-shell.css"><link rel="stylesheet" href="./spatial-tablet.css"><link rel="stylesheet" href="./automotive-speed.css"><link rel="stylesheet" href="./automotive-status.css"><link rel="stylesheet" href="./automotive-maps.css"><link rel="stylesheet" href="./spatial-shell.css"><link rel="stylesheet" href="./urban-ui.css"><script src="./narrator.js?v=en2" defer></script><link rel="stylesheet" href="./drive-studio.css"></head><body>
 <div id="loader" role="status"><div class="ring" aria-hidden="true"></div><h1>TRINETRA</h1><div id="loadBar"><div id="loadFill"></div></div><p id="loadText">Loading simulator…</p>
 <div id="fallbackActions" hidden><button onclick="location.reload()">Retry simulation</button><a class="navLink" href="showcase.html">Open showcase</a></div></div>
 <header id="topbar"><div class="brand">TRINETRA<small>AUTONOMOUS SYSTEMS LAB</small></div>
@@ -140,6 +140,7 @@ import {createAutonomyNarration} from './autonomy-narration.js';
 import {getDrivePreference,applyComfortTarget,createComfortMetrics} from './autonomy-preferences.js';
 import {createAutonomyRoadModel,createRouteProgress} from './autonomy-road-model.js';
 import {safeLanePose,adjustLaneRoute} from './autonomy-lane-route.js';
+import {createPoseSampler,angleDelta,damping} from './drive-motion.js';
 import {nextSimulationAccumulator} from './simulation-clock.js';
 import {crossingDistanceAhead} from './pedestrian-crossing-constraint.js';
 import {createPedestrianVisuals} from './pedestrian-visuals.js';
@@ -993,7 +994,10 @@ function syncVehicleVisibility(){
   for(const mesh of heroExteriorExtras)mesh.visible=!interior;
 }
 let cabinLookYaw=0,cabinLookPitch=0,cabinDrag=null;
+const visualMotion=createPoseSampler();
+let cameraHeading=null;
 function positionCameraAtVehicle(){
+  cameraHeading=null;
   if(!s)return;
   if(view===3){
     car.position.set(s.x,0,s.z);car.rotation.y=s.h;
@@ -1051,9 +1055,9 @@ function setCameraView(next,writeUrl=true,snap=true){
 }
 // Presentation-only preferences; the shared simulation snapshot is unchanged.
 const tabletSelect=$('tabletSize'),tabletSide=$('tabletSide'),tabletMax=$('tabletMax');
-let tabletPrefs={size:'large',side:'right'},tabletMaximized=false;
+let tabletPrefs={size:'small',side:'right'},tabletMaximized=false;
 try{
-  const stored=JSON.parse(localStorage.getItem('trinetra.tablet')||'null');
+  const stored=JSON.parse(localStorage.getItem('trinetra.tablet.studio')||'null');
   if(['small','medium','large'].includes(stored?.size))tabletPrefs.size=stored.size;
   if(['left','right'].includes(stored?.side))tabletPrefs.side=stored.side;
 }catch{}
@@ -1064,7 +1068,7 @@ function applyTabletLayout(){
   tabletSide.setAttribute('aria-label','Move display to the '+(tabletPrefs.side==='right'?'left':'right'));
   tabletMax.setAttribute('aria-pressed',String(tabletMaximized));
   tabletMax.setAttribute('aria-label',tabletMaximized?'Restore display size':'Expand display');
-  try{localStorage.setItem('trinetra.tablet',JSON.stringify(tabletPrefs))}catch{}
+  try{localStorage.setItem('trinetra.tablet.studio',JSON.stringify(tabletPrefs))}catch{}
 }
 tabletSelect.addEventListener('change',()=>{tabletPrefs.size=tabletSelect.value;tabletMaximized=false;applyTabletLayout()});
 B('tabletSide',()=>{tabletPrefs.side=tabletPrefs.side==='right'?'left':'right';tabletMaximized=false;applyTabletLayout()});
@@ -1138,7 +1142,7 @@ function renderTabletPerception(sample,now){
   }
   lastPerceptionAt=now;
   try{
-    perception3D??=createPerception3D(THREE,{graph:GRAPH,width:960,height:398});
+    perception3D??=createPerception3D(THREE,{graph:GRAPH,width:768,height:318});
     if(perception3D.available&&perception3D.render(sample)){
       perception3D.frameReady=true;sample.perceptionImage=perception3D.canvas;
     }else perception3D.frameReady=false;
@@ -1484,8 +1488,8 @@ const statVals=['Run','Distance','Max','Trips','Horns','Near','Hits','Mode'].map
 const driveStateLabel={DRIVING:'Following the route',SLOWING:'Slowing down',AVOIDING:'Passing an obstacle',REVERSING:'Reversing carefully',SIGNAL_WAIT:'Waiting for the signal',ARRIVED:'Destination reached',BLOCKED:'Waiting for a clear path',STUCK:'No clear path ahead',EMERGENCY:'Braking for safety',FALLBACK:'LiDAR unavailable',IDLE:'Ready to drive',PARKED:'Parked'};
 const setText=(el,v)=>{if(el._v!==v){el._v=v;el.textContent=v}};
 addEventListener('error',e=>{try{log('Error: '+e.message)}catch(_){}});
-function animationFrame(now){if(disposed||contextLost||document.hidden||!worldReady)return;try{const frameSeconds=Math.max(0,(now-prev)/1000),fdt=Math.min(.1,frameSeconds);prev=now;trafficFrameMs=0;const frameSlot=perfCursor%perfFrameSamples.length;if(frameSeconds>0&&frameSeconds<2){perfFrameSamples[frameSlot]=frameSeconds*1000;perfCursor++;perfFrames++;}acc=nextSimulationAccumulator(acc,fdt,ts,simulationPaused,singleStepRequested,DT);singleStepRequested=false;const ox=s.x,oz=s.z,simStartTime=simTime;
-while(acc>=DT){acc-=DT;scanT+=DT;const trafficStarted=performance.now();syncIntersectionAuthority();moveTraffic(DT);trafficFrameMs+=performance.now()-trafficStarted;
+function animationFrame(now){if(disposed||contextLost||document.hidden||!worldReady)return;try{const frameSeconds=Math.max(0,(now-prev)/1000),fdt=Math.min(.1,frameSeconds);prev=now;trafficFrameMs=0;const frameSlot=perfCursor%perfFrameSamples.length;if(frameSeconds>0&&frameSeconds<2){perfFrameSamples[frameSlot]=frameSeconds*1000;perfCursor++;perfFrames++;}acc=nextSimulationAccumulator(acc,fdt,ts,simulationPaused,singleStepRequested,DT);singleStepRequested=false;const ox=car.position.x,oz=car.position.z,simStartTime=simTime;
+while(acc>=DT){visualMotion.capture(s);acc-=DT;scanT+=DT;const trafficStarted=performance.now();syncIntersectionAuthority();moveTraffic(DT);trafficFrameMs+=performance.now()-trafficStarted;
 simTime+=DT;s.simTime=signalTime();s.signalsOn=signalsOn;
 if(!cmd||scanT>=.05){
   scanT=0;scan=failed?null:scanWorld(s,worldActors().filter(o=>(o.x-s.x)**2+(o.z-s.z)**2<50**2).concat(buildings.filter(b=>Math.hypot(b.x-s.x,b.z-s.z)<60)));
@@ -1545,16 +1549,26 @@ for(const o of obstacles){
     o.g.rotation.x+=(pitch-o.g.rotation.x)*.2;
   }
 }
-car.position.set(s.x,0,s.z);car.rotation.y=s.h;
+const visual=visualMotion.sample(s,acc/DT,simulationPaused||frameSeconds>.25);
+car.position.set(visual.x,0,visual.z);car.rotation.y=visual.h;
 if(vehicleHardware&&!failed&&view!==3)vehicleHardware.update(fdt);
 pathT+=fdt;
 flag.scale.setScalar(1+Math.sin(now*.005)*.08);
-const targetFov=view===3?cockpitPoseLocal.fov:55+Math.min(10,Math.abs(s.v)*1.1);
-if(Math.abs(cam.fov-targetFov)>.05){cam.fov+=(targetFov-cam.fov)*.06;cam.updateProjectionMatrix()}
+const targetFov=view===3?cockpitPoseLocal.fov:55+Math.min(10,Math.abs(visual.v)*1.1);
+if(Math.abs(cam.fov-targetFov)>.05){cam.fov+=(targetFov-cam.fov)*damping(3.7,fdt);cam.updateProjectionMatrix()}
 if(view===3){car.localToWorld(cam.position.copy(cockpitPoseLocal.position));cam.lookAt(car.localToWorld(cockpitLookTarget.copy(cockpitPoseLocal.target)));}
-else if(view===0){cam.position.x+=s.x-ox;cam.position.z+=s.z-oz;ctl.target.set(s.x,1,s.z);ctl.update()}
-else if(view===1){const target=followNpcId?selectedNpc()||s:s;cam.position.lerp(chaseTarget.set(target.x-9.5*Math.sin(target.h),4.1,target.z-9.5*Math.cos(target.h)),.09);cam.lookAt(target.x+6*Math.sin(target.h),.9,target.z+6*Math.cos(target.h))}
-else{cam.position.set(s.x,55,s.z-.1);cam.lookAt(s.x,0,s.z)}
+else if(view===0){cam.position.x+=visual.x-ox;cam.position.z+=visual.z-oz;ctl.target.set(visual.x,1,visual.z);ctl.update()}
+else if(view===1){
+ const target=followNpcId?selectedNpc()||visual:visual;
+ if(cameraHeading===null||frameSeconds>.25)cameraHeading=target.h;
+ cameraHeading+=angleDelta(cameraHeading,target.h)*damping(8,fdt);
+ const sin=Math.sin(cameraHeading),cos=Math.cos(cameraHeading);
+ chaseTarget.set(target.x-9.5*sin,4.1,target.z-9.5*cos);
+ if(target===visual)cam.position.copy(chaseTarget);
+ else cam.position.lerp(chaseTarget,damping(7,fdt));
+ cam.lookAt(target.x+6*sin,.9,target.z+6*cos);
+}
+else{cam.position.set(visual.x,55,visual.z-.1);cam.lookAt(visual.x,0,visual.z)}
 const ex=s.x+LIDAR.mount*Math.sin(s.h),ez=s.z+LIDAR.mount*Math.cos(s.h);
 trailT+=advanceDt;if(trailT>.25){trailT=0;trail.push([s.x,s.z]);if(trail.length>400)trail.shift();
 for(let i=0;i<trail.length;i++){trailPos[i*3]=trail[i][0];trailPos[i*3+1]=.05;trailPos[i*3+2]=trail[i][1]}
@@ -1578,7 +1592,7 @@ if(Number.isFinite(s.rpm))engineRpm+=(s.rpm-engineRpm)*.2;
 // Measure render time separately from the clamped simulation step. Repeated
 // long frames still lower visual quality; a single stall contributes at most .25s.
 const qualitySeconds=Math.min(.25,frameSeconds);
-if(qualitySeconds>1/45){qSlow+=qualitySeconds;qFast=0}
+if(qualitySeconds>1/(qLevel<2?55:45)){qSlow+=qualitySeconds;qFast=0}
 else if(qualitySeconds>0){qSlow=Math.max(0,qSlow-qualitySeconds);qFast=qualitySeconds<1/58?qFast+qualitySeconds:0}
 if(urbanPrefs.graphics==='auto'&&qSlow>2.5&&qLevel<QUALITY.length-1){qLevel++;qSlow=0;applyQuality();log('Quality lowered for smooth speed')}
 else if(urbanPrefs.graphics==='auto'&&qFast>10&&qLevel>0){qLevel--;qFast=0;applyQuality()}
@@ -1649,7 +1663,7 @@ for(const r of sensorRings)r.material.color.setHex(
   ['AVOIDING','SLOWING','REVERSING'].includes(panelCmd.state)?0xff9f0a:0xd7dde6);
 const island=$('compassPill');
 const alertText=panelCmd.state==='EMERGENCY'?'EMERGENCY':
-panelCmd.signal&&panelCmd.signal.phase!=='green'?panelCmd.signal.phase.toUpperCase()+' '+Math.ceil(panelCmd.signal.remaining)+'s':
+panelCmd.signal&&panelCmd.signal.phase!=='green'?panelCmd.signal.phase.toUpperCase()+(Number.isFinite(panelCmd.signal.remaining)&&panelCmd.signal.remaining>0?' '+Math.ceil(panelCmd.signal.remaining)+'s':''):
 panelCmd.horn?'HORN':panelFailed?'LiDAR OFFLINE':'';
 island.classList.toggle('alert',!!alertText);
 if(alertText)setText($('lidarLabel'),alertText);
@@ -1674,7 +1688,7 @@ if(hudMode==='developer')setText($('driveFps'),'~'+Math.round(visualFps)+' FPS')
 setText($('speedMeta'),'Gear '+gt+' · Limit '+(limitKmh===null?'unknown':limitKmh)+' · Gap '+gapLabel);
 const sb=$('signalBadge');
 if(panelCmd.signal&&panelSignals){const ph=panelCmd.signal.phase;
-setText(sb,ph[0].toUpperCase()+ph.slice(1)+(Number.isFinite(panelCmd.signal.remaining)?' · '+(panelCmd.signal.estimate?'≥':'')+Math.ceil(panelCmd.signal.remaining)+' s':'')+(panelCmd.signal.admissionHold?' · Hold':''));
+setText(sb,ph[0].toUpperCase()+ph.slice(1)+(Number.isFinite(panelCmd.signal.remaining)&&panelCmd.signal.remaining>0?' · '+(panelCmd.signal.estimate?'≥':'')+Math.ceil(panelCmd.signal.remaining)+' s':'')+(panelCmd.signal.admissionHold?' · Hold':''));
 sb.style.color=ph==='red'?'#EF4444':ph==='amber'?'#F59E0B':'#22C55E'}
 else{setText(sb,panelSignals?'No signal ahead':'Signals off');sb.style.color='#aeb8c6'}
 setText($('gear'),gt);
@@ -1685,7 +1699,8 @@ $('brkFill').style.width=(panelCmd.brake*100)+'%';
 const bearing=((telemetry.heading*57.2958)%360+360)%360,card=['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing/45)%8];
 setText($('compass'),card+' '+String(Math.round(bearing)).padStart(3,'0'));
 if(!alertText)setText($('lidarLabel'),panelFailed?'LiDAR Offline':'LiDAR Online');
-$('lidarDot').className='dot'+(panelFailed?' off':sev==='danger'?' danger':sev==='warn'?' warn':'');
+const dotSeverity=panelCmd.state==='EMERGENCY'||panelCmd.signal?.phase==='red'?'danger':panelCmd.signal?.phase==='amber'?'warn':sev;
+$('lidarDot').className='dot'+(panelFailed?' off':dotSeverity==='danger'?' danger':dotSeverity==='warn'?' warn':'');
 if((statT+=.1)>.2){statT=0;
 [st.runs,st.dist.toFixed(0)+' m',(st.maxv*3.6).toFixed(0)+' km/h',st.trips,
 st.horns,st.near,st.hits,scene_].forEach((v,i)=>setText(statVals[i],String(v)))}
@@ -1737,7 +1752,7 @@ function suspendAudio(){if(ac&&ac.state==='running')void ac.suspend().catch(()=>
 function setLoopActive(){
   const active=worldReady&&!disposed&&!contextLost&&!document.hidden;
   ren.setAnimationLoop(active?animationFrame:null);
-  prev=performance.now();acc=0;
+  prev=performance.now();acc=0;cameraHeading=null;visualMotion.capture(s);
   if(active&&!simulationPaused&&ac&&ac.state==='suspended')void ac.resume().catch(()=>{});
   if(!active)suspendAudio();
 }

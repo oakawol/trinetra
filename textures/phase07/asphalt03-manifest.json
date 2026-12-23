@@ -1,0 +1,80 @@
+[
+  {
+    "asset": "asphalt_03",
+    "channel": "albedo",
+    "license": "CC0",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_diff_1k.jpg",
+    "sourceMD5": "1dba74b167b3d8460717776b22ca42c5",
+    "sourceBytes": 788840,
+    "image": "textures/phase07/asphalt03-albedo.jpg",
+    "width": 512,
+    "height": 512,
+    "sha256": "379935ff82b416531c17245c4515c1b5750d18211aeac579dabb947f51877a32",
+    "bytes": 61580
+  },
+  {
+    "asset": "asphalt_03",
+    "channel": "roughness",
+    "license": "CC0",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_rough_1k.jpg",
+    "sourceMD5": "475b1ae5bce5abb88a73b14abc5eab5d",
+    "sourceBytes": 590105,
+    "image": "textures/phase07/asphalt03-roughness.jpg",
+    "width": 512,
+    "height": 512,
+    "sha256": "d1f5acc49afdf6227db7f8bfc0528b2de28794c494c011787a5fac16f6f0e0c5",
+    "bytes": 34764
+  },
+  {
+    "asset": "asphalt_03",
+    "channel": "normal",
+    "license": "CC0",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_nor_gl_1k.jpg",
+    "sourceMD5": "e24cfa2b2c30c16374424eecbebfc201",
+    "sourceBytes": 974676,
+    "image": "textures/phase07/asphalt03-normal.jpg",
+    "width": 512,
+    "height": 512,
+    "sha256": "49de1618426e11d0d8b607a70348a136d92ec25b470260269798b4afe341174c",
+    "bytes": 81092
+  },
+  {
+    "asset": "asphalt_03",
+    "channel": "albedo",
+    "license": "CC0",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_diff_1k.jpg",
+    "sourceMD5": "1dba74b167b3d8460717776b22ca42c5",
+    "sourceBytes": 788840,
+    "image": "textures/phase07/asphalt03-albedo-256.jpg",
+    "width": 256,
+    "height": 256,
+    "sha256": "056e700e5f26dc6f69ec350440cc7dc8cc87bd5699952073ff06020d3d4a8191",
+    "bytes": 10803
+  },
+  {
+    "asset": "asphalt_03",
+    "channel": "roughness",
+    "license": "CC0",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_rough_1k.jpg",
+    "sourceMD5": "475b1ae5bce5abb88a73b14abc5eab5d",
+    "sourceBytes": 590105,
+    "image": "textures/phase07/asphalt03-roughness-256.jpg",
+    "width": 256,
+    "height": 256,
+    "sha256": "a386935a345d8262bd6b35aff384d09cfa61327193a86ad6015a0b0855caec8f",
+    "bytes": 6125
+  },
+  {
+    "asset": "asphalt_03",
+    "channel": "normal",
+    "license": "CC0",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_nor_gl_1k.jpg",
+    "sourceMD5": "e24cfa2b2c30c16374424eecbebfc201",
+    "sourceBytes": 974676,
+    "image": "textures/phase07/asphalt03-normal-256.jpg",
+    "width": 256,
+    "height": 256,
+    "sha256": "6f91010f90d64f5c036f5457bebbd6d13dd6732f76ea2d18259de28aa2701b62",
+    "bytes": 9523
+  }
+]

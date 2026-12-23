@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "slug": "kei-van",
+  "name": "Kei Van",
+  "category": "vehicles",
+  "tags": [
+    "vehicle",
+    "van",
+    "kei car",
+    "mini van",
+    "microvan",
+    "japan",
+    "asia",
+    "city",
+    "delivery",
+    "traffic"
+  ],
+  "description": "Tiny boxy mini van, 3.40 m long, 1.48 m wide and 1.89 m tall. Off-white with black resin bumpers, a stub nose under a tall windscreen, sliding side doors with windows and a black tubular roof rack.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-28",
+  "updated": "2026-10-28",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 1.78,
+    "y": 2.034,
+    "z": 3.395
+  },
+  "parts": [
+    "wheel_FL",
+    "wheel_FR",
+    "wheel_RL",
+    "wheel_RR",
+    "steer_FL",
+    "steer_FR",
+    "steering_wheel",
+    "door_FL",
+    "door_FR",
+    "door_slide_L",
+    "door_slide_R",
+    "tailgate"
+  ],
+  "animations": [],
+  "wind": false,
+  "preview": "/models/kei-van/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/kei-van/v1/lod0.glb",
+      "bytes": 619560,
+      "sha256": "543d6fbabe256106fbb85f0775cf27217b20f44dda4814866d8c7f9bc339b6dc",
+      "triangles": 35228
+    },
+    {
+      "lod": 1,
+      "path": "/models/kei-van/v1/lod1.glb",
+      "bytes": 282528,
+      "sha256": "ed9dd81b81ba9e3cdcf869fbcf71ab1d0b4b2ef891c13be9bb6192fbf5d9151d",
+      "triangles": 12800
+    },
+    {
+      "lod": 2,
+      "path": "/models/kei-van/v1/lod2.glb",
+      "bytes": 111884,
+      "sha256": "bf6a164dbdc0a995e58729d7430fa7c07b0c2f620193df05b5c8ceb1f48ea1c9",
+      "triangles": 4050
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-28",
+      "changes": "First release.",
+      "preview": "/models/kei-van/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/kei-van/v1/lod0.glb",
+          "bytes": 619560,
+          "sha256": "543d6fbabe256106fbb85f0775cf27217b20f44dda4814866d8c7f9bc339b6dc",
+          "triangles": 35228
+        },
+        {
+          "lod": 1,
+          "path": "/models/kei-van/v1/lod1.glb",
+          "bytes": 282528,
+          "sha256": "ed9dd81b81ba9e3cdcf869fbcf71ab1d0b4b2ef891c13be9bb6192fbf5d9151d",
+          "triangles": 12800
+        },
+        {
+          "lod": 2,
+          "path": "/models/kei-van/v1/lod2.glb",
+          "bytes": 111884,
+          "sha256": "bf6a164dbdc0a995e58729d7430fa7c07b0c2f620193df05b5c8ceb1f48ea1c9",
+          "triangles": 4050
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "slug": "road-worker",
+  "name": "Road Worker",
+  "category": "people",
+  "tags": [
+    "person",
+    "pedestrian",
+    "character",
+    "rigged",
+    "animated",
+    "worker",
+    "hi-vis",
+    "roadworks"
+  ],
+  "description": "Road worker in a hi-vis vest with reflective bands over a t-shirt, cargo work trousers with reflective shin bands, safety boots and a hard hat. Rigged with a 56-bone humanoid skeleton and four looping animations (idle, walk, wave, look_around). Origin on the ground between the feet, facing +Z.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-26",
+  "updated": "2026-10-26",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 1.411,
+    "y": 1.839,
+    "z": 0.396
+  },
+  "parts": [],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 5.033
+    },
+    {
+      "name": "look_around",
+      "duration": 5.033
+    },
+    {
+      "name": "walk",
+      "duration": 1.033
+    },
+    {
+      "name": "wave",
+      "duration": 3.633
+    }
+  ],
+  "wind": false,
+  "preview": "/models/road-worker/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/road-worker/v1/lod0.glb",
+      "bytes": 1637752,
+      "sha256": "5848e10e10f67492467ac8186e99b95f40594e33966de255ed8a83192afd1ae5",
+      "triangles": 27999
+    },
+    {
+      "lod": 1,
+      "path": "/models/road-worker/v1/lod1.glb",
+      "bytes": 628044,
+      "sha256": "a7b66ac6b58404ad4d076b25dd77412191ef2462c6f5f06e72eb9cd854d4d17b",
+      "triangles": 8999
+    },
+    {
+      "lod": 2,
+      "path": "/models/road-worker/v1/lod2.glb",
+      "bytes": 253596,
+      "sha256": "6da3901a1d681887465874c153d32b5c01b0107bf9b5fb88ea61977c87e5d3ab",
+      "triangles": 1799
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-26",
+      "changes": "First release.",
+      "preview": "/models/road-worker/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/road-worker/v1/lod0.glb",
+          "bytes": 1637752,
+          "sha256": "5848e10e10f67492467ac8186e99b95f40594e33966de255ed8a83192afd1ae5",
+          "triangles": 27999
+        },
+        {
+          "lod": 1,
+          "path": "/models/road-worker/v1/lod1.glb",
+          "bytes": 628044,
+          "sha256": "a7b66ac6b58404ad4d076b25dd77412191ef2462c6f5f06e72eb9cd854d4d17b",
+          "triangles": 8999
+        },
+        {
+          "lod": 2,
+          "path": "/models/road-worker/v1/lod2.glb",
+          "bytes": 253596,
+          "sha256": "6da3901a1d681887465874c153d32b5c01b0107bf9b5fb88ea61977c87e5d3ab",
+          "triangles": 1799
+        }
+      ]
+    }
+  ]
+}

@@ -54,13 +54,13 @@ export function tabletRoadFrame(scene){
     local(o){const dx=o.x-scene.x,dz=o.z-scene.z;return {x:egoX+cos*dx-sin*dz,z:sin*dx+cos*dz};}};
 }
 export function drawConsole(ctx,w,h,t,scene){
-  const ink='#25303a',muted='#65717d',blue='#2766ea',status=t.severity==='danger'?'#bf3434':t.severity==='warn'?'#aa6a14':blue;
+  const ink='#fafafa',muted='#c5c5c8',blue='#eeeef0',status=t.severity==='danger'?'#ff7373':t.severity==='warn'?'#ffbf6a':blue;
   const rect=(x,y,ww,hh,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,ww,hh);};
   const line=(pts,c,width=1)=>{if(!pts.length)return;ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.stroke();};
   const poly=(pts,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.fill();};
   const valid=scene&&Number.isFinite(scene.x)&&Number.isFinite(scene.z)&&Number.isFinite(scene.h);
   // One full-width perception surface. Maps remain a separate existing control.
-  rect(0,0,w,h,'#f3f5f7');rect(0,0,w,27,'#fff');
+  rect(0,0,w,h,'#18181a');rect(0,0,w,27,'#101011');
   label(ctx,t.gear+'  ·  '+(t.limit===null?'LIMIT —':t.limit+' LIMIT'),12,18,10,muted,600);
   label(ctx,'TRINETRA',w-12,18,10,ink,700,'right');
   const half=Number.isFinite(scene?.halfWidth)?clamp(scene.halfWidth,3,15):null,lanes=Number.isFinite(scene?.lanes)?clamp(Math.round(scene.lanes),1,6):null;
@@ -69,9 +69,9 @@ export function drawConsole(ctx,w,h,t,scene){
   if(scene?.perceptionImage){ctx.drawImage(scene.perceptionImage,0,27,w,199);}
   else if(valid&&half&&lanes){
     ctx.save();ctx.beginPath();ctx.rect(0,27,w,199);ctx.clip();
-    poly([project(-half,0),project(-half,65),project(half,65),project(half,0)],'#dce0e4');
-    for(const d of [-half,half])line([project(d,0),project(d,65)],'#bac1c8',1.4);
-    for(let l=1;l<lanes;l++){const x=-half+2*half*l/lanes;for(let d=0;d<62;d+=7)line([project(x,d),project(x,d+3.5)],'#fff',1.5);}
+    poly([project(-half,0),project(-half,65),project(half,65),project(half,0)],'#353538');
+    for(const d of [-half,half])line([project(d,0),project(d,65)],'#727276',1.4);
+    for(let l=1;l<lanes;l++){const x=-half+2*half*l/lanes;for(let d=0;d<62;d+=7)line([project(x,d),project(x,d+3.5)],'#101011',1.5);}
     const drawActualPath=(points,color,width)=>{let previous=null;for(const o of points||[]){if(!Number.isFinite(o?.x)||!Number.isFinite(o?.z)){previous=null;continue;}const p=frame.local(o);if(previous&&p.z>=0&&p.z<=65&&previous.z>=0&&previous.z<=65)line([project(previous.x,previous.z),project(p.x,p.z)],color,width);previous=p;}};
     drawActualPath([scene,...(scene.route||[])],'#92b5f4',2.5);drawActualPath(scene.plannedPath,blue,4);
     const nearby=(scene.actors||[]).filter(o=>Number.isFinite(o.x)&&Number.isFinite(o.z)).map(o=>({o,p:frame.local(o)})).filter(a=>a.p.z>=0&&a.p.z<65&&Math.abs(a.p.x)<half+4).sort((a,b)=>b.p.z-a.p.z);
@@ -87,23 +87,23 @@ export function drawConsole(ctx,w,h,t,scene){
     }
     const [egoPx]=project(frame.egoX,0);
     ctx.save();ctx.translate(egoPx,203);ctx.rotate(-frame.turn);
-    poly([[-14,7],[-14,-6],[-9,-14],[9,-14],[14,-6],[14,7],[9,13],[-9,13]],'#25303b');rect(-9,-9,18,8,'#738291');
+    poly([[-14,7],[-14,-6],[-9,-14],[9,-14],[14,-6],[14,7],[9,13],[-9,13]],'#dedee2');rect(-9,-9,18,8,'#738291');
     ctx.restore();ctx.restore();
   }
   // Quiet translucent speed/status card, outside the central driving lane.
-  rect(9,34,117,63,'rgba(250,251,252,.88)');
-  label(ctx,t.mode,15,45,9,status,700);
+  rect(9,34,117,63,'rgba(12,12,13,.94)');
+  label(ctx,String(t.mode).replaceAll('_',' '),15,45,10,status,700);
   label(ctx,t.speed===null?'—':String(t.speed),15,77,35,ink,700);
   label(ctx,'km/h',16,91,10,muted,600);
   if(scene?.screenInteractive){
-    rect(0,226,w,30,'#fff');rect(0,226,w,1,'#dfe3e7');
+    rect(0,226,w,30,'#101011');rect(0,226,w,1,'#343437');
     for(const [i,name] of ['Maps','Sound','Ambient','Mirrors','Controls'].entries()){
-      if(i)rect(i*w/5,234,1,14,'#d8dde2');
+      if(i)rect(i*w/5,234,1,14,'#424244');
       label(ctx,name,(i+.5)*w/5,246,12,ink,650,'center');
     }
     return;
   }
-  rect(0,226,w,30,'#fff');rect(0,226,w,1,'#dfe3e7');label(ctx,'GAP '+(t.clear?'CLEAR':t.clearance===null?'—':t.clearance.toFixed(1)+' m'),12,245,11,muted,600);label(ctx,'THR '+(t.throttle===null?'—':Math.round(t.throttle*100)+'%'),190,245,11,muted,600);label(ctx,'BRAKE '+(t.brake===null?'—':Math.round(t.brake*100)+'%'),w-12,245,11,muted,600,'right');
+  rect(0,226,w,30,'#101011');rect(0,226,w,1,'#343437');label(ctx,'GAP '+(t.clear?'CLEAR':t.clearance===null?'—':t.clearance.toFixed(1)+' m'),12,245,11,muted,600);label(ctx,'THR '+(t.throttle===null?'—':Math.round(t.throttle*100)+'%'),190,245,11,muted,600);label(ctx,'BRAKE '+(t.brake===null?'—':Math.round(t.brake*100)+'%'),w-12,245,11,muted,600,'right');
 }
 
 function drawHud(ctx, w, h, t) {

@@ -1,0 +1,29 @@
+:root{--spatial-glass:#0e0e0ff2;--spatial-edge:#ffffff21;--spatial-ink:#fafafa;--auto-chrome:#111112f5;--auto-muted:#c3c3c5;--auto-edge:#ffffff20;--auto-shadow:0 5px 18px #0002;--spatial-shadow:0 5px 18px #0002;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body #topbar{background:#090909;border-bottom:1px solid #ffffff17;padding-inline:3vw;pointer-events:auto}
+body #topbar .brand{font-size:17px;letter-spacing:.21em;font-weight:750;padding:0;background:none;border:none;text-shadow:none}
+#topbar .brand small{display:block;font-size:8px;letter-spacing:.17em;color:#aaa;margin-top:4px}
+#topbar .viewNav,#topbar #compassPill,#topbar #infoBtn{background:#191919;box-shadow:none}
+#topbar .viewNav{padding:4px;gap:3px}
+#topbar .viewNav :is(button,.navLink){font-weight:550;font-size:13px;color:#bdbdbd}
+#topbar .viewNav button.on{background:#fafafa;color:#111}
+#topbar #headerStatus .tn-narrator{filter:grayscale(1)}
+#tripMap #tripArrow{background:#ffffff15;color:white;border-radius:12px}
+#tripMap small{font-size:11px}
+#tripMap b{color:#fff;font-size:14px;font-weight:600}
+#trafficControl:has(.tcp-toggle[aria-expanded=false]){width:max-content;top:calc(var(--header) + 10px);right:var(--gap)}
+#trafficControl .tcp:has(.tcp-toggle[aria-expanded=false]){border-radius:28px;background:#101011f2}
+#trafficControl .tcp-toggle[aria-expanded=false]{min-height:44px;padding:10px 16px;gap:12px}
+#trafficControl .tcp-toggle[aria-expanded=false] :is(small,.tcp-pill){display:none}
+#trafficControl .tcp-toggle[aria-expanded=false] b{font-size:13px;font-weight:550}
+#trafficControl .tcp-toggle[aria-expanded=false]::after{content:"";width:6px;height:6px;border:solid #bbb;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+body #driveTablet{background:#101011;border:1px solid #ffffff26;box-shadow:0 12px 38px #0003;border-radius:22px}
+#driveTablet .tablet-tools{background:#101011;padding:7px 9px 7px 15px;border-bottom:1px solid #ffffff12}
+.tablet-tools-title{font-size:12px;font-weight:550}
+#driveTablet .tablet-tools :is(button,select){background:#242425;color:#eee;border-radius:12px;cursor:pointer}
+#driveTablet .tablet-tools :is(button,select):hover{background:#38383a}
+#bar button:is(.on,[aria-pressed=true],[aria-expanded=true]){color:#fff;background:#ffffff25;border-color:transparent}
+#bar button:hover{color:white}
+@media(min-width:1051px){#topbar .viewNav :is(button,.navLink){padding:10px 17px;min-height:36px}}
+@media(max-width:1050px){#topbar .viewNav :is(button,.navLink){font-size:12px;padding-inline:10px}#topbar #compassPill{display:none}}
+@media(max-width:900px){#topbar .brand small{display:none}#trafficControl:has(.tcp-toggle[aria-expanded=false]){top:calc(var(--header) + 76px)}}
+@media(max-width:600px){#trafficControl .tcp-toggle[aria-expanded=false] b{font-size:0}#trafficControl .tcp-toggle[aria-expanded=false] b:after{content:"Traffic";font-size:12px}#trafficControl .tcp-toggle[aria-expanded=false]{padding:8px 11px;gap:6px}body #tripCard{max-width:calc(100vw - 115px)}}

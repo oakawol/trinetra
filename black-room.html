@@ -1,17 +1,17 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="trinetra-release" content="v4.3-local"><title>TRINETRA · Black Room</title><link rel="stylesheet" href="./black-room.css?v=studio2"><script src="./narrator.js" defer></script><script type="importmap">{"imports":{"three":"./vendor/three-0.160.0/build/three.module.js","three/addons/":"./vendor/three-0.160.0/examples/jsm/"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="trinetra-release" content="v4.3-local"><title>TRINETRA · Black Room</title><link rel="stylesheet" href="./black-room.css?v=scan1"><script src="./narrator.js?v=en2" defer></script><script type="importmap">{"imports":{"three":"./vendor/three-0.160.0/build/three.module.js","three/addons/":"./vendor/three-0.160.0/examples/jsm/"}}</script></head><body>
 <header class="lab-header"><a class="brand" href="showcase.html">TRINETRA<small>AUTONOMOUS SYSTEMS LAB</small></a><nav aria-label="Simulator views"><a href="showcase.html">Showcase</a><a href="index.html?view=drive">Test drive</a><a href="index.html?view=cockpit">Cockpit</a><a href="black-room.html" aria-current="page">Black Room</a></nav><span data-narrator-mount></span></header>
 <main>
 <section id="viewport">
 <canvas id="lab-canvas" aria-label="Stationary vehicle and simulated sensor coverage"></canvas>
 <div class="intro"><div class="kicker"><i></i> SENSOR LAB &nbsp; / &nbsp; 04</div><h1>Black Room</h1><span id="load-state" role="status">Loading vehicle</span></div>
 <div class="angles"><button id="overhead">Top view</button><button id="orbit-reset">Reset view</button></div>
-<div id="tag" hidden></div>
+<div id="tag" hidden></div><div id="scanStatus" role="status" hidden></div>
 <div class="dock"><div class="layers"><label><input type="checkbox" id="lidar" checked><span>LiDAR</span></label><label><input type="checkbox" id="radar" checked><span>Radar</span></label><label><input type="checkbox" id="camera" checked><span>Camera</span></label><button id="motion">Pause</button></div><div id="placement-hint">Drag to orbit · Scroll to zoom</div></div>
 </section>
 <aside><div class="tabs"><button data-tab="setup" aria-pressed="true">Setup</button><button data-tab="readout">Objects <span id="qty">0</span></button><button data-tab="emergency">SOS</button></div>
-<div class="summary"><div class="kicker">NEAREST OBJECT</div><div id="scene-reading" aria-live="polite"></div></div>
+<div class="summary"><div class="kicker">3D SHAPE MATCH</div><div id="scene-reading" aria-live="polite"></div></div>
 <div id="setup"><h2>Place an obstacle</h2><div id="types" class="types" role="group" aria-label="Obstacle type"></div><div class="ranges"><label>Lateral position <output id="x-value">2.5 m</output><input id="x-range" type="range" min="-4" max="4" step=".5" value="2.5"></label><label>Forward position <output id="z-value">7.0 m</output><input id="z-range" type="range" min="4" max="15" step=".5" value="7"></label></div><div class="actions"><button id="add" class="primary">Add obstacle</button><button id="place">Pick floor spot</button><button id="surprise" class="surprise">Shuffle scene</button><button id="reset">Clear all</button></div><p class="hint" id="message" role="status" aria-live="polite">Move either slider to preview placement.</p><label class="seed-label" for="seed">Scenario seed <div><input id="seed" type="number" min="0" max="4294967295" value="42"><button id="replay">Replay</button></div></label></div>
 <div id="readout" hidden><h2 id="count"></h2><div id="objects" role="list"></div><p id="empty">Add an obstacle from Setup</p></div>
 <div id="emergency" hidden><div id="sos-region"></div></div>
-<p class="disclaimer">Virtual lab · Distances measured from the front bumper · Simulated coverage only</p>
-</aside></main><script type="module" src="./black-room.js?v=rescue1"></script></body></html>
+<p class="disclaimer">Simulation · Local mesh comparison · Distances from front bumper</p>
+</aside></main><script type="module" src="./black-room.js?v=scan1"></script></body></html>

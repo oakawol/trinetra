@@ -2,7 +2,7 @@ import { CAR, ENTITY_DIMS, getSignalPhase } from './brain.js';
 const finite=n=>Number.isFinite(n);
 const point=p=>p&&finite(p.x)&&finite(p.z);
 const bounded=(n,a,b)=>Math.max(a,Math.min(b,n));
-const palette={ground:0xf4f5f6,road:0xd6d9dd,junction:0xd6d9dd,lane:0xffffff,edge:0xc0c5ca,body:0x8d949a,trailer:0x9da3a8,glass:0x565f68,pole:0x444b51,wheel:0x34383c,light:0xf4f6f7,ego:0x354153,blue:0x2068ee,route:0x8daff4,pedestrian:0x758994,animal:0xa8917c,cone:0xed9b54,wall:0xd6dde4,breaker:0xa9b2bd,red:0xcb515f,amber:0xe2a045,green:0x48aa78,unknown:0x9099a3};
+const palette={ground:0x101011,road:0x303033,junction:0x303033,lane:0xffffff,edge:0x737377,body:0x8d949a,trailer:0x9da3a8,glass:0x28282b,pole:0x444b51,wheel:0x101012,light:0xf4f6f7,ego:0xe4e4e6,blue:0x9fcaff,route:0x6699cc,pedestrian:0x758994,animal:0xa8917c,cone:0xed9b54,wall:0x262628,breaker:0xa9b2bd,red:0xcb515f,amber:0xe2a045,green:0x48aa78,unknown:0x9099a3};
 const car=[['rounded','body',0,.30,0,1,.42,.96],['rounded','glass',0,.62,-.03,.78,.34,.59],['rounded','body',0,.83,-.04,.75,.18,.48],['rounded','wheel',-.45,.16,.29,.15,.30,.22],['rounded','wheel',.45,.16,.29,.15,.30,.22],['rounded','wheel',-.45,.16,-.29,.15,.30,.22],['rounded','wheel',.45,.16,-.29,.15,.30,.22],['rounded','light',0,.4,.48,.70,.08,.06]];
 const templates={
  car,ego:car.map(p=>p[1]==='body'?[p[0],'ego',...p.slice(2)]:p),

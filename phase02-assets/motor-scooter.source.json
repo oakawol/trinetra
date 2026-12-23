@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "slug": "motor-scooter",
+  "name": "Motor Scooter",
+  "category": "vehicles",
+  "tags": [
+    "vehicle",
+    "motorcycle",
+    "scooter",
+    "moped",
+    "city",
+    "two-wheeler",
+    "commuter",
+    "step-through"
+  ],
+  "description": "Generic 125 cc city scooter, 1.8 m long. Coral red with cream trim, a rounded leg-shield apron, flat ribbed floorboard, two-up seat, 12-inch wheels and a top box whose lid opens, with light everyday wear.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-28",
+  "updated": "2026-10-28",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 0.712,
+    "y": 1.299,
+    "z": 1.849
+  },
+  "parts": [
+    "fork",
+    "wheel_F",
+    "wheel_R",
+    "kickstand",
+    "lid"
+  ],
+  "animations": [],
+  "wind": false,
+  "preview": "/models/motor-scooter/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/motor-scooter/v1/lod0.glb",
+      "bytes": 2882664,
+      "sha256": "577141deb588dec63d0440582cfdc130ace5f834ad24a7d39576e916ffc1450f",
+      "triangles": 31464
+    },
+    {
+      "lod": 1,
+      "path": "/models/motor-scooter/v1/lod1.glb",
+      "bytes": 957120,
+      "sha256": "411c8e0fa824983a9cbf89c4d416665f2c782382c3d2a49fdce51d0d9233e82d",
+      "triangles": 12072
+    },
+    {
+      "lod": 2,
+      "path": "/models/motor-scooter/v1/lod2.glb",
+      "bytes": 217064,
+      "sha256": "5a82ace8e1359d6712be4ec6a4dd7900c4a1968dfc522361957120a91e8f266b",
+      "triangles": 5174
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-28",
+      "changes": "First release.",
+      "preview": "/models/motor-scooter/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/motor-scooter/v1/lod0.glb",
+          "bytes": 2882664,
+          "sha256": "577141deb588dec63d0440582cfdc130ace5f834ad24a7d39576e916ffc1450f",
+          "triangles": 31464
+        },
+        {
+          "lod": 1,
+          "path": "/models/motor-scooter/v1/lod1.glb",
+          "bytes": 957120,
+          "sha256": "411c8e0fa824983a9cbf89c4d416665f2c782382c3d2a49fdce51d0d9233e82d",
+          "triangles": 12072
+        },
+        {
+          "lod": 2,
+          "path": "/models/motor-scooter/v1/lod2.glb",
+          "bytes": 217064,
+          "sha256": "5a82ace8e1359d6712be4ec6a4dd7900c4a1968dfc522361957120a91e8f266b",
+          "triangles": 5174
+        }
+      ]
+    }
+  ]
+}
