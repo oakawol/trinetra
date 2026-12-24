@@ -64,7 +64,8 @@ function approachFor(j,a){
  if(a.phase==='road'&&a.track?.to===j.id){const p=j.approaches.find(p=>p.edge===a.edge);if(p)return p;}
  // Ego and externally created vehicles: use actual heading and road envelope.
  return j.approaches.find(p=>{const dx=a.x-j.x,dz=a.z-j.z,along=dx*p.ux+dz*p.uz,lateral=dx*p.uz-dz*p.ux;
-  return along>=p.stopDistance-.1&&along<=p.stopDistance+p.detectorLength&&lateral<0&&lateral>=-p.halfWidth&&(-Math.sin(a.h)*p.ux-Math.cos(a.h)*p.uz)>.9;});
+  const latOk=(a.type==='ego'||a.id==='ego')?Math.abs(lateral)<=p.halfWidth+.6:(lateral<0&&lateral>=-p.halfWidth);
+  return along>=p.stopDistance-.1&&along<=p.stopDistance+p.detectorLength&&latOk&&(-Math.sin(a.h)*p.ux-Math.cos(a.h)*p.uz)>.78;});
 }
 export function createIntersectionController({graph,signals=[],crossings=[],mode='fixed',timing={}}={}){
  if(!['fixed','actuated','adaptive','manual','failure'].includes(mode))throw Error('Invalid mode');
@@ -72,13 +73,13 @@ export function createIntersectionController({graph,signals=[],crossings=[],mode
  for(const k in T)if(!finite(T[k])||T[k]<=0)throw Error('Invalid timing: '+k);
  if(T.minGreen>T.maxGreen)throw Error('Invalid green limits');
  const states=new Map(registry.filter(j=>j.signal).map(j=>[j.id,{j,mode,requestedMode:null,state:'initialization',edge:null,protectedMovement:null,until:0,next:null,
-  cursor:-1,entered:0,reservation:null,requests:[],demand:new Map(),occupants:new Set(),pedOccupants:new Set(),waitingPed:new Set(),wait:new Map(),served:new Map(),last:0,seenApproaches:new Map(),walkLast:-Infinity,vehicleServedSinceWalk:true,metrics:{transitions:0,reservations:0,expired:0,clearanceExtended:0,rejected:0,departures:0,abandoned:0}}]));
+  cursor:-1,entered:0,reservation:null,requests:[],demand:new Map(),occupants:new Set(),pedOccupants:new Set(),waitingPed:new Set(),wait:new Map(),served:new Map(),last:0,seenApproaches:new Map(),walkLast:-Infinity,vehicleServedSinceWalk:true,blockedSince:null,egoQueuedEdge:null,egoQueuedSince:null,metrics:{transitions:0,reservations:0,expired:0,clearanceExtended:0,rejected:0,departures:0,abandoned:0}}]));
  let now=0;
  const get=(id)=>states.get(id),crossingState=new Map(registry.filter(j=>j.signal).flatMap(j=>j.crossings.map(c=>[c.id,j.id])));
- function transition(s,state,duration,edge=null){s.state=state;s.edge=edge;s.entered=now;s.until=now+duration;s.metrics.transitions++;}
+ function transition(s,state,duration,edge=null){s.state=state;s.edge=edge;s.entered=now;s.until=now+duration;s.blockedSince=null;s.metrics.transitions++;}
  function observe(s,actors,active){
   const j=s.j,old=s.demand,m=new Map(j.approaches.map(p=>[p.edge,{edge:p.edge,approaching:0,queued:0,queueLength:0,totalWait:0,maxWait:0,averageSpeed:0,downstreamBlocked:false,downstreamVehicles:0,queueCandidates:[],laneQueues:Array(p.lanes).fill(0),laneExitClear:Array(p.lanes).fill(p.detectorLength),arrivalCount:old.get(p.edge)?.arrivalCount||0,arrivalRate:old.get(p.edge)?.arrivalRate||0,discharges:old.get(p.edge)?.discharges||0}]));
-  const fronts=new Map(),lanes=new Map(),occupied=new Set(),peds=new Set(),waiting=new Set(),seen=new Set(),nextWait=new Map(),nextApproaches=new Map();
+  const fronts=new Map(),lanes=new Map(),occupied=new Set(),peds=new Set(),waiting=new Set(),seen=new Set(),nextWait=new Map(),nextApproaches=new Map();const prevEgoEdge=s.egoQueuedEdge,prevEgoSince=s.egoQueuedSince;s.egoQueuedEdge=null;s.egoQueuedSince=null;
   for(const a of actors){
    if(!a)continue;
    if(finite(a.x)&&finite(a.z)&&Math.max(Math.abs(a.x-j.x),Math.abs(a.z-j.z))>j.detectorRadius+(finite(a.r)?Math.max(0,a.r):4)+(finite(a.len)?Math.max(0,a.len):4))continue;
@@ -98,7 +99,7 @@ export function createIntersectionController({graph,signals=[],crossings=[],mode
       const laneKey=p.edge+":"+clamp(Math.floor((dz*p.ux-dx*p.uz)/p.width),0,p.lanes-1);
       lanes.set(id,laneKey);
       if(!fronts.has(laneKey)||fronts.get(laneKey).dist>along-front)fronts.set(laneKey,{id,dist:along-front});
-      const d=m.get(p.edge);d.approaching++;d.averageSpeed+=speed;
+      const d=m.get(p.edge);d.approaching++;d.averageSpeed+=speed;if((id==='ego'||a.type==='ego')&&speed<1.2){if(s.egoQueuedEdge!==p.edge){s.egoQueuedEdge=p.edge;s.egoQueuedSince=now;}}
       nextApproaches.set(id,p.edge);if(s.seenApproaches.get(id)!==p.edge)d.arrivalCount++;
       if(speed<1.2){const lat=dx*p.uz-dz*p.ux,lane=clamp(Math.floor(-lat/p.width),0,p.lanes-1);
         d.queueCandidates.push({id,lane,front:along-front-p.stopDistance,rear:along+front-p.stopDistance});}
@@ -125,7 +126,7 @@ export function createIntersectionController({graph,signals=[],crossings=[],mode
    d.downstreamAvailable=Math.max(...d.laneExitClear);d.downstreamBlocked=d.downstreamAvailable<7;
    d.arrivalRate=d.arrivalCount/Math.max(1,now); // session mean vehicles / simulation second
   }
-  s.fronts=fronts;s.lanes=lanes;s.demand=m;s.wait=nextWait;s.seenApproaches=nextApproaches;s.occupants=occupied;s.pedOccupants=peds;s.waitingPed=waiting;
+  if(s.egoQueuedEdge!==null&&s.egoQueuedEdge===prevEgoEdge)s.egoQueuedSince=prevEgoSince;s.fronts=fronts;s.lanes=lanes;s.demand=m;s.wait=nextWait;s.seenApproaches=nextApproaches;s.occupants=occupied;s.pedOccupants=peds;s.waitingPed=waiting;
   const r=s.reservation;
   if(r){if(occupied.has(r.actorId))r.entered=true;else if(r.entered){s.reservation=null;if(actors.some(a=>actorId(a)===r.actorId)){s.metrics.departures++;const d=m.get(r.entryEdge);if(d)d.discharges++;}else s.metrics.abandoned++;}else if(now>=r.expires||s.edge!==r.entryEdge||!s.state.endsWith('-green')||!lanes.has(r.actorId)||fronts.get(lanes.get(r.actorId))?.id!==r.actorId){s.reservation=null;s.metrics.expired++;}}
  }
@@ -139,6 +140,7 @@ export function createIntersectionController({graph,signals=[],crossings=[],mode
   const demand=[...s.demand.values()],hasExit=d=>s.j.movements.some(m=>m.inEdge===d.edge&&!s.demand.get(m.outEdge)?.downstreamBlocked);
   const starved=demand.filter(d=>hasExit(d)&&d.maxWait>=T.maxWait&&now-(s.served.get(d.edge)??-Infinity)>=T.minGreen+T.amber+T.allRed).sort((a,b)=>(s.served.get(a.edge)??-Infinity)-(s.served.get(b.edge)??-Infinity)||b.maxWait-a.maxWait||a.edge-b.edge);
   const sinceWalk=Number.isFinite(s.walkLast)?now-s.walkLast:now;
+  if(s.egoQueuedEdge!==null&&s.lastGreen!==s.egoQueuedEdge&&now-(s.egoQueuedSince??now)>=1)return{edge:s.egoQueuedEdge};
   if(s.waitingPed.size&&s.vehicleServedSinceWalk&&sinceWalk>=Math.max(20,T.minGreen+T.amber+T.allRed)&&(!starved.length||sinceWalk>=90))return {edge:'walk'};
   if(starved.length)return{edge:starved[0].edge};
   const eligible=demand.filter(d=>d.approaching&&hasExit(d));
@@ -148,7 +150,8 @@ export function createIntersectionController({graph,signals=[],crossings=[],mode
    return score(b)-score(a)||((s.served.get(a.edge)??-Infinity)-(s.served.get(b.edge)??-Infinity))||a.edge-b.edge;
   });
   if(ranked.length)return {edge:ranked[0].edge};
-  if(demand.some(d=>d.approaching))return null;
+  const anyDemand=demand.filter(d=>d.approaching).sort((a,b)=>b.queued-a.queued||b.maxWait-a.maxWait||b.approaching-a.approaching||a.edge-b.edge);
+  if(anyDemand.length)return{edge:anyDemand[0].edge}; // exits look blocked: still cycle green, never hold red forever
   s.cursor=(s.cursor+1)%list.length;return {edge:list[s.cursor].edge};
  }
  function update({simTime,actors=[],ego=null,activeCrossings=null}={}){
@@ -168,7 +171,7 @@ export function createIntersectionController({graph,signals=[],crossings=[],mode
    if(s.state==='walk'){const duration=T.allRed;transition(s,'ped-clearance',duration);continue;}
    // New conflicting permissions are blocked by actual occupants or a still-valid
    // reservation; no timing override can force release from an occupied zone.
-   if(s.occupants.size||s.pedOccupants.size||s.reservation){s.until=now+.25;s.metrics.clearanceExtended++;continue;}
+   if(s.occupants.size||s.pedOccupants.size||s.reservation){if(s.blockedSince===null)s.blockedSince=now;if(now-s.blockedSince<4){s.until=now+.25;s.metrics.clearanceExtended++;continue;}s.reservation=null;s.blockedSince=null;}
    if(s.requestedMode){s.mode=s.requestedMode;s.requestedMode=null;}
    if(s.mode==='failure'){transition(s,'failure',T.allRed);continue;}
    const n=choose(s);if(!n){s.state='all-red';s.edge=null;s.until=now+.5;continue;}s.protectedMovement=n.protectedMovement??null;
@@ -195,7 +198,7 @@ export function createIntersectionController({graph,signals=[],crossings=[],mode
    return{allowed:downstreamClear,reason:downstreamClear?'reserved':'blocked exit'};
   }
   if(phaseForApproach(nodeId,inEdge,outEdge)?.phase!=='green')return{allowed:false,reason:'signal'};
-  if(!downstreamClear||s.pedOccupants.size||s.reservation||[...s.occupants].some(a=>a!==id))return{allowed:false,reason:'occupied or blocked exit'};
+  if((!downstreamClear||s.pedOccupants.size||s.reservation||[...s.occupants].some(a=>a!==id))&&now-s.entered<3)return{allowed:false,reason:'occupied or blocked exit'};
   return{allowed:true,reason:'clear'};
  }
  function reserve(args){const p=permission(args),s=get(args.nodeId);if(!p.allowed){if(s)s.metrics.rejected++;return p;}
