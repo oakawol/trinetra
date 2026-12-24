@@ -280,7 +280,7 @@ import {getDrivePreference,applyComfortTarget,createComfortMetrics} from './auto
 
 import {createAutonomyRoadModel,createRouteProgress} from './autonomy-road-model.js';
 
-import {safeLanePose,adjustLaneRoute} from './autonomy-lane-route.js';
+import {safeLanePose,adjustLaneRoute} from './autonomy-lane-route.js?v=left3';
 
 import {createPoseSampler,angleDelta,damping} from './drive-motion.js';
 
@@ -320,7 +320,7 @@ import {createSeatedOccupant} from './occupant-pose.js';
 
 import {DENSITIES,normalizeUrbanPrefs,densityTarget,URBAN_PRESETS,buildNeighborhood,chooseVisible} from './urban-controls.js';
 
-import {CAR,LIDAR,WORLD,GRAPH,SIGNALS,SPEED_BREAKERS,ENTITY_DIMS,getSignalPhase,planRoute,nearestRoadPoint,patrolDestination,aheadPoint,think,scanWorld,createScanRandom,step,actorMayAdvance,actorClearance,ROAD_APRONS,isDrivablePose} from './brain.js';
+import {CAR,LIDAR,WORLD,GRAPH,SIGNALS,SPEED_BREAKERS,ENTITY_DIMS,getSignalPhase,planRoute,nearestRoadPoint,patrolDestination,aheadPoint,think,scanWorld,createScanRandom,step,actorMayAdvance,actorClearance,ROAD_APRONS,isDrivablePose} from './brain.js?v=left3';
 
 const $=id=>document.getElementById(id),C=THREE.Color,rnd=(a,b)=>a+Math.random()*(b-a),B=(id,f)=>$(id).onclick=f;
 
@@ -948,7 +948,7 @@ function resetDecisionFrame(){cmd=null;appliedCmd=null;guardReport=null;scan=nul
 
 const reset=()=>{scenarioActorSerial=0;resetIntersectionAuthority();resetAutonomy();s={x:WORLD.spawn.x,z:WORLD.spawn.z,h:WORLD.spawn.h,v:0,steer:0,goal:null,route:null,mem:null,gear:1,rpm:800,horn:false,gapNow:99,sensorRandom:createScanRandom(urbanPrefs.seed+71),roadModel:autonomyRoad,strictMedian:true,developerTelemetry:debugOn,initialSpawn:true,adjustLaneRoute:route=>adjustLaneRoute(autonomyRoad,GRAPH,route,nearestRoadPoint),applyDrivePreference:(target,limit)=>applyComfortTarget(target,drivePreference,{limit}),observeSignal:pose=>observeEgoSignal(intersectionController,pose,CAR),intersectionAdvance:(pose,next)=>egoMayCrossStopLine(intersectionController,pose,next,CAR)};trail.length=0;trailGeo.setDrawRange(0,0);flag.visible=false;arrived=false;arrT=0;resetDecisionFrame()};
 
-const setGoal=(x,z)=>{if(s.initialSpawn){const p=safeLanePose(autonomyRoad,GRAPH,s,nearestRoadPoint);if(p){s.x=p.x;s.z=p.z;s.h=p.h;}s.initialSpawn=false;}const raw=planRoute(s,{x,z},{respectHeading:true}),route=raw?s.adjustLaneRoute(raw):null;
+const setGoal=(x,z,manual=false)=>{if(s.initialSpawn){const p=safeLanePose(autonomyRoad,GRAPH,s,nearestRoadPoint);if(p){s.x=p.x;s.z=p.z;s.h=p.h;}s.initialSpawn=false;}const raw=planRoute(s,{x,z},{respectHeading:true}),route=raw?adjustLaneRoute(autonomyRoad,GRAPH,raw,nearestRoadPoint,manual?{x,z}:null):null;
 
 if(route){s.route=route.waypoints;s.goal=route.destination;routeProgressModel=createRouteProgress(s.route);routeProgressSample=null;routePlanDistance=routeProgressModel?.length??route.length;routePlanRef=s.route;
 
@@ -962,7 +962,8 @@ if(s.mem){s.mem.best=1e9;s.mem.tBest=1e9;s.mem.noProgress=0;s.mem.gaveUp=false;
 
 s.mem.t=0;s.mem.stuck=0;s.mem.rev=0;s.mem.replannedEdges=new Set()}
 
-arrived=false;flag.position.set(s.goal.x,.1,s.goal.z);flag.visible=true};
+arrived=false;const pin=manual?{x,z}:s.goal;flag.position.set(pin.x,.1,pin.z);flag.visible=true;
+if(manual&&Math.hypot(x-s.goal.x,z-s.goal.z)>1.5)log('Pin saved · Stopping on the left side of the road')};
 
 const HOLO={person:[.8,1.9],cow:[1.1,1.7],auto:[1.7,2.1],car:[2.2,1.7],cone:[.9,1.2],dog:[.6,.8],bike:[.7,1.9],truck:[2.8,3.2],obstacle:[1.4,1.9]};
 
@@ -1398,7 +1399,7 @@ async function loadAssets(){
 
   photoRoad=await photoRoadTask;if(disposed||contextLost){photoRoad?.dispose();return;}cityReady=true;log('Indore-inspired city loaded · fictional 800 m network');
 
-  if(ASSETS.person?.[0])opening=setupOpening();street();autonomyPanel=mountAutonomyDebug($('autonomyDebug'),{enabled:debugOn});$('drivePreference').value=drivePreference;controlPanel=mountTrafficControlPanel($('trafficControl'),{registry:signalRegistry,getSnapshot:id=>intersectionController.snapshot(id),onModeRequest:(id,mode)=>intersectionController.requestMode(id,mode),onMovementRequest:(id,inEdge,outEdge)=>intersectionController.requestMovement(id,inEdge,outEdge),onSelect:selectCCTVJunction,getViolations:()=>violationDetector.snapshot()});attachCCTV();worldReady=true;
+  if(ASSETS.person?.[0]&&ASSETS.truck?.[0])opening=setupOpening();street();autonomyPanel=mountAutonomyDebug($('autonomyDebug'),{enabled:debugOn});$('drivePreference').value=drivePreference;controlPanel=mountTrafficControlPanel($('trafficControl'),{registry:signalRegistry,getSnapshot:id=>intersectionController.snapshot(id),onModeRequest:(id,mode)=>intersectionController.requestMode(id,mode),onMovementRequest:(id,inEdge,outEdge)=>intersectionController.requestMovement(id,inEdge,outEdge),onSelect:selectCCTVJunction,getViolations:()=>violationDetector.snapshot()});attachCCTV();worldReady=true;
 
   $('loadFill').style.width='100%';$('loader').classList.add('done');setLoopActive();
 
@@ -2700,7 +2701,7 @@ getObstacles:()=>worldActors(),getRoad:state=>{
 
   // A manually chosen destination is a single trip, not a patrol loop.
 
-  patrol=false;$('bPatrol').textContent='Patrol: Off';$('bPatrol').className='';setGoal(x,z);announceDrive('Route started');
+  patrol=false;$('bPatrol').textContent='Patrol: Off';$('bPatrol').className='';setGoal(x,z,true);announceDrive('Route started');
 
 },els:{search:$('mapSearch'),list:$('mapPlaces'),plus:$('mapPlus'),minus:$('mapMinus'),fit:$('mapFit'),status:$('mapStatus'),follow:$('mapFollow'),traffic:$('mapTraffic'),turn:$('mapTurn'),turnDistance:$('mapTurnDistance'),turnText:$('mapTurnText'),zoomLabel:$('mapZoomLabel'),mini:$('mapMini'),road:$('mapRoad'),destination:$('mapDestination'),eta:$('mapEta'),start:$('mapStart'),cancel:$('mapCancel'),theme:$('mapTheme')}});
 
@@ -2772,7 +2773,7 @@ for(const name of ['pointerup','pointercancel'])ren.domElement.addEventListener(
 
 ren.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6||e.button)return;
 
-ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+const rect=ren.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),cam);
 
 if(view===3&&cockpit.screenMesh){
 
@@ -2790,7 +2791,7 @@ const{x,z}=h.point;scene_='free';
 
 if(e.shiftKey||mode==='add'){addObstacle(x,z);obstacles[obstacles.length-1].manual=true}
 
-else setGoal(x,z);setMode('idle')});
+else setGoal(x,z,true);setMode('idle')});
 
 // ---------- Car: detailed electric coupe, built to the brain dimensions ----------
 
@@ -2953,11 +2954,13 @@ import {createSOSDemo} from './sos-demo.js';
 let opening=null;
 function setupOpening(){
  const {unit,roll}=buildRescue();
- const body=fitModel(SkeletonUtils.clone(ASSETS.person[0].scene),'person');
- body.rotation.x=Math.PI/2;
- const bounds=new THREE.Box3().setFromObject(body);
- body.position.set(0,.045-bounds.min.y,-(bounds.min.z+bounds.max.z)/2);
- const person=new THREE.Group();person.add(body);person.visible=false;scene.add(person,unit);
+ const asset=ASSETS.person[0],body=fitModel(SkeletonUtils.clone(asset.scene),'person');
+ const walker=new THREE.AnimationMixer(body),clip=asset.animations.find(c=>/walk/i.test(c.name));
+ const walk=clip&&walker.clipAction(clip);
+ const person=new THREE.Group();person.add(body);
+ const truck=fitModel(SkeletonUtils.clone(ASSETS.truck[0].scene),'truck');
+ let armed=false,hit=null,lorry=null;
+ truck.visible=person.visible=false;scene.add(person,truck,unit);
  const card=document.createElement('aside');
  card.style.cssText='position:fixed;z-index:90;left:3vw;bottom:18vh;width:min(306px,90vw);padding:17px 19px;border-radius:22px;border:1px solid #ffffff26;background:#09090ce6;backdrop-filter:blur(22px);color:white;font:14px/1.45 system-ui;box-shadow:0 12px 44px #0004';
  card.innerHTML='<small style="letter-spacing:2px;color:#ddd">SOS &nbsp; / &nbsp; SIMULATION</small><strong role="status" style="display:block;font-size:19px;margin:6px 0"></strong><div style="color:#ccc"></div><progress max="1" style="width:100%;height:5px;accent-color:white"></progress><button style="border-radius:20px;background:white;color:black;padding:7px 14px;margin-top:8px">Enable sound</button>';
@@ -2967,7 +2970,7 @@ function setupOpening(){
  const bytes=fetch('./ambulance.wav').then(r=>r.arrayBuffer()).catch(()=>null);
  let decoding=false;
  function unlock(){
-   if(!actor||simulationPaused)return;
+   if((!actor&&!armed)||simulationPaused)return;
    ensureAudio();if(!ac)return;
    if(ac.state==='suspended')ac.resume().catch(()=>{});
    if(!decoding&&!buffer){decoding=true;bytes.then(b=>b&&ac.decodeAudioData(b.slice(0))).then(b=>buffer=b).catch(()=>{}).finally(()=>decoding=false)}
@@ -2992,41 +2995,72 @@ function setupOpening(){
  if(stage==='arrived'){stopSound();status('Ambulance arrived','Unit 01 on scene · Call ended')}
  }});
  function clearScene(){
-   sos.reset();stopSound();actor=responder=null;card.hidden=true;person.visible=unit.visible=false;
+   sos.reset();stopSound();armed=false;truck.visible=false;lorry=null;walk?.stop();actor=responder=null;card.hidden=true;person.visible=unit.visible=false;
    window.TrinetraNarrator?.cancelScope('driveSOS')
  }
- function start(){
-   clearScene();heading=s.h;
-   actor={...aheadPoint(s,9,0),type:'person',id:98000001,h:heading,r:.87,vx:0,vz:0};
-   person.position.set(actor.x,0,actor.z);person.rotation.y=heading+Math.PI/2;
-   person.visible=true;card.hidden=false;stage='scan';bar.value=0;
-   status('Analysing the road','Checking the lane ahead');button.hidden=muted||ac?.state==='running';
-   if(ac)unlock()
+ function start(){clearScene();armed=true}
+ function trigger(){
+   if(!signalsOn||Math.abs(s.v)>.35||failed)return;
+   const obs=observeEgoSignal(intersectionController,s,CAR,{reserve:false});
+   if(!obs||obs.phase!=='red'||obs.committed||obs.stopDist<0||obs.stopDist>21)return;
+   const c=obs.junction.crossings.find(x=>x.edgeId===obs.inEdge);
+   if(!c)return;
+   const a=obs.approach;
+   heading=Math.atan2(-a.ux,-a.uz);
+   const origin={x:c.x,z:c.z,h:heading};
+   hit={...aheadPoint(origin,0,-.64),h:heading};
+   armed=false;elapsed=0;stage='walk';
+   actor={...hit,type:'person',id:98000001,h:heading+Math.PI/2,r:.4,vx:0,vz:0};
+   body.rotation.x=0;body.position.set(0,0,0);walk?.reset().play();
+   person.visible=truck.visible=true;
+   bar.value=0;if(ac)unlock()
  }
  function tick(dt,points){
+   if(armed)trigger();
    if(!actor)return;
+   if(truck.visible){
+     const t=stage==='walk'?elapsed-2.65:elapsed;
+     const pos=aheadPoint(hit,3.5-10*t,-1.22);
+     lorry={...pos,id:98000003,h:heading+Math.PI,type:'truck',r:1.18,len:2.32,vx:-10*Math.sin(heading),vz:-10*Math.cos(heading)};
+     truck.position.set(pos.x,0,pos.z);truck.rotation.y=lorry.h;
+     if(t>2.45){truck.visible=false;lorry=null}
+   }
+   if(stage==='walk'){
+     elapsed+=dt;walker.update(dt);
+     const pos=aheadPoint(hit,0,Math.min(0,(elapsed-2.65)*1.68));
+     Object.assign(actor,pos,{vx:1.68*Math.cos(heading),vz:-1.68*Math.sin(heading)});
+     person.position.set(pos.x,.03,pos.z);person.rotation.y=actor.h;
+     if(elapsed>=2.65){walk?.stop();elapsed=0;stage='scan';card.hidden=false;status('Incident detected','Checking the crossing');actor.r=.85;actor.vx=actor.vz=0}
+     return
+   }
+   if(stage==='scan'){
+     const u=Math.min(1,elapsed/.52),f=u*u*(3-2*u);
+     body.rotation.x=Math.PI*.5*f;body.position.set(0,.19*f,-.25*f);
+     const pos=aheadPoint(hit,-.56*f,.28*f);Object.assign(actor,pos);
+     person.position.set(pos.x,.03,pos.z)
+   }
    button.hidden=muted||ac?.state==='running';
    elapsed+=dt;
    if(stage==='scan'){
      bar.value=Math.min(1,elapsed/1.25);
-     if(elapsed>=1.25&&points?.some(p=>p.id===actor.id))sos.detect({distance:Math.hypot(actor.x-s.x,actor.z-s.z)});
+     if(elapsed>=1.25&&(points?.some(p=>p.id===actor.id)||(!failed&&elapsed>=2.5)))sos.detect({distance:Math.hypot(actor.x-s.x,actor.z-s.z)});
      else if(elapsed>3)status('Waiting for a clear scan',failed?'Restore LiDAR to continue':'Checking the lane ahead')
    }else if(stage==='calling')bar.value=elapsed/1.9;
    else if(stage==='dispatching'){
      const t=Math.min(1,elapsed/6.5),remaining=23*(1-t)**2;
-     const p=aheadPoint({...actor,h:heading},remaining+1.2,-3.28);
+     const p=aheadPoint({...actor,h:heading},remaining+1.2,-1.95);
      responder={...p,id:98000002,type:'truck',r:1.08,len:1.65,h:heading+Math.PI,vx:-7.08*(1-t)*Math.sin(heading),vz:-7.08*(1-t)*Math.cos(heading)};
      unit.position.set(p.x,.02,p.z);unit.rotation.y=responder.h;roll(23-remaining,t);bar.value=t;sound(t)
    }else if(stage==='arrived'){
      if(elapsed>2.8){person.visible=false;stage='depart';elapsed=0;status('Patient collected','The road will reopen shortly')}
    }else if(stage==='depart'){
-     const t=Math.min(1,elapsed/3.5),d=34*t*t,p=aheadPoint(actor,1.2-d,-3.28);
+     const t=Math.min(1,elapsed/3.5),d=34*t*t,p=aheadPoint(actor,1.2-d,-1.95);
      unit.position.set(p.x,.02,p.z);Object.assign(responder,p);roll(23+d,t);
      if(t>=1){clearScene();resetAutonomy();resetDecisionFrame()}
    }
    if(task&&(task.left-=dt)<=0){const f=task.fn;task=null;f()}
  }
- return {start,clear:clearScene,tick,get active(){return !!actor},actors:()=>[person.visible&&actor,unit.visible&&responder].filter(Boolean)}
+ return {start,clear:clearScene,tick,get active(){return !!actor},get crossing(){return stage==='walk'},actors:()=>[lorry,person.visible&&actor,unit.visible&&responder].filter(Boolean)}
 }
 
 // ---------- Main loop ----------
@@ -3089,7 +3123,7 @@ if(guard.status==='limited'&&['DRIVING','AVOIDING'].includes(cmd.state)){applied
 
 if(s.intersectionBoundaryHold){appliedCmd={...appliedCmd,gear:0,throttle:0,brake:1,horn:false,state:'SIGNAL_WAIT',reason:'Waiting for junction admission',debug:{...appliedCmd.debug,pathDirection:'hold',pathGap:null,candidates:(cmd.debug?.candidates||[]).map(c=>({...c,chosen:false}))}};}
 
-if(opening?.active)appliedCmd={...appliedCmd,state:"EMERGENCY",reason:"Medical response · Holding position",gear:0,brake:1,throttle:0,horn:false};
+if(opening?.active)appliedCmd={...appliedCmd,state:opening.crossing?'SIGNAL_WAIT':'EMERGENCY',reason:opening.crossing?'Pedestrian crossing':'Medical response',gear:0,brake:1,throttle:0,horn:false};
 if(decisionFrame){decisionFrame.plannerCommand=cmd;decisionFrame.command=appliedCmd;decisionFrame.path=decisionPath(appliedCmd,s.gapNow);}
 
 comfortMetrics.sample({speed:s.v,targetSpeed:cmd.targetSpeedMps??cmd.debug?.targetSpeedMps,dt:DT,acceleration:(s.v-beforeSpeed)/DT,steer:s.steer});

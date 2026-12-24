@@ -664,9 +664,9 @@ export function think(s, dt) {
       const goalSide=(target0.x-near.x)*nx+(target0.z-near.z)*nz,lateral=(s.x-near.x)*nx+(s.z-near.z)*nz;
       const leftProjection=ch*nx-sh*nz,fwdProjection=sh*nx+ch*nz;
       const clear=!pts.some(p=>p.z>-2&&p.z<22&&Math.abs(lateral+p.x*leftProjection+p.z*fwdProjection)<4.65);
-      if(Math.abs(goalSide)<(wide?6:3)&&(wide||clear)){
+      if(Math.abs(goalSide)<(wide?6:4.5)&&(wide||clear)){
         const halfLanes=Math.max(1,Math.floor(e.lanes/2)),width=e.halfWidth/halfLanes;
-        const offset=wide?width*(Math.min(halfLanes-1,Math.max(0,Math.floor(lateral/width)))+.5):e.halfWidth*.40*Math.min(1,(nodeDist-24)/10,(finalDist-55)/18);
+        const offset=wide?width*(Math.min(halfLanes-1,Math.max(0,Math.floor(lateral/width)))+.5):e.halfWidth*.5;
         const look=wide?Math.min(13,Math.max(7,speed*1.5)):13;
         const wx=tx*look+nx*(offset-lateral),wz=tz*look+nz*(offset-lateral),gx=wx*ch-wz*sh,gz=wx*sh+wz*ch;
         lanePursuit=Math.max(-maxS,Math.min(maxS,Math.atan(2*CAR.wheelbase*gx/(gx*gx+gz*gz))));

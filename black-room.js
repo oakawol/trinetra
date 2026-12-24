@@ -1,3 +1,4 @@
+import {coverage,sensors} from './lab-coverage.js?v=4';
 import {buildRescue} from './rescue-unit.js';
 import {descriptor,identify} from './shape-scan.js';
 import * as THREE from 'three';
@@ -55,7 +56,20 @@ function add(type,x,z){const newItems=addObstacle(items,type,x,z,nextId);if(newI
  nextId++;items=newItems;if(placing)setPlacement(false);beginScan();return true;
 }
 const results=new WeakMap();
-const labels={cow:'Cow',dog:'Dog',car:'Car',injured:'Person lying down',unknown:'Unrecognised object'};
+const flags=()=>Object.fromEntries(sensors.map(({id})=>[id,$(id).checked]));
+const readings=new WeakMap();
+const fault={outside:'Out of coverage',offline:'Sensors off',blocked:'Blocked'};
+const usable=o=>['identify','range'].includes(readings.get(o)?.mode);
+const showRange=o=>usable(o)&&results.has(o)&&readings.get(o).measured;
+const describe=o=>{
+ const r=readings.get(o);
+ if(!r)return '';
+ if(r.mode==='offline')return 'Analysis failed · Enable a sensor';
+ if(r.mode==='outside')return 'Analysis failed · No active sensor covers this spot';
+ if(r.mode==='blocked')return 'Line of sight blocked by a vehicle';
+ return r.via+(r.mode==='range'?' · Identity unknown':!r.measured?' · Visual match only':'');
+};
+const labels={...fault,range:'Object detected',cow:'Cow',dog:'Dog',car:'Car',injured:'Person lying down',unknown:'Unrecognised object'};
 const speech={cow:'Cow detected',dog:'Dog detected',car:'Car detected',injured:'Person down',unknown:'Unknown shape'};
 const nameFor=o=>results.get(o)==='blocked'?'Blocked':labels[results.get(o)]||OBSTACLE_TYPES[results.get(o)]?.label||'Analysing…';
 const knots=[[0,0],[3,500],[6,1000],[9,1800],[12,2500],[15,3500],[35,6000],[37,6250]];
@@ -76,12 +90,15 @@ function cancelScan(){
 async function beginScan(){
  cancelScan();const version=revision;
  for(const o of items){
-  if(obscured(o,items))results.set(o,'blocked');
-  else if(results.get(o)==='blocked')results.delete(o);
+  const next=coverage(o,flags(),obscured(o,items));
+  const prev=readings.get(o);
+  readings.set(o,next);
+  if(fault[next.mode])results.set(o,next.mode);
+  else if(prev?.mode!==next.mode)results.delete(o);
  }
  const pending=items.filter(o=>!results.has(o));
  renderState();
- if(!pending.length){message(items.some(o=>results.get(o)==='blocked')?'Blocked · Remove the vehicle in the line of sight to rescan.':'');return;}
+ if(!pending.length){message(items.length?describe(items.at(-1)):'');return;}
  const pill=$('scanStatus');pill.hidden=false;pill.textContent='Analysing…';
  viewport.classList.add('scanning');message('Comparing 3D shapes…');
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -94,35 +111,39 @@ async function beginScan(){
    const o=pending[i],ms=scanDelay(distanceFor(o));
    await wait(Math.max(0,start+ms-performance.now()));
    if(version!==revision)return;
-   const kind=await graphics?.classify(o).catch(()=>'unknown')||'unknown';
+   const kind=readings.get(o).mode==='range'?'range':await graphics?.classify(o).catch(()=>'unknown')||'unknown';
    if(version!==revision)return;
    results.set(o,kind);
    renderState(false);
    pill.textContent=nameFor(o)+(i+1<pending.length?' · Analysing…':'');
  }
  viewport.classList.remove('scanning');
- const focus=pending.find(o=>results.get(o)==='injured')||pending[0];
+ const focus=pending.find(o=>results.get(o)==='injured')||pending.find(o=>results.get(o)!=='range')||pending[0];
  const category=results.get(focus);
  pill.textContent=pending.length>1?pending.map(nameFor).join(' · '):nameFor(focus);
  message(category==='unknown'?'No matching 3D template':pending.map(nameFor).join(' · '));
- const phrase=speech[category]||nameFor(focus)+' placed in simulated scene';
- window.TrinetraNarrator?.say(phrase,{priority:'high',scope:'scan',repeat:true});
+ if(category!=='range'){const phrase=speech[category]||nameFor(focus)+' placed in simulated scene';
+ window.TrinetraNarrator?.say(phrase,{priority:'high',scope:'scan',repeat:true});}
  setTimeout(()=>{if(version===revision)pill.hidden=true},2700);
 }
 function renderState(rebuild=true){
  const latest=items.at(-1);
- $('scene-reading').replaceChildren(latest?nameFor(latest)+' · '+classification(latest):'Ready to scan');
- if(latest&&results.has(latest)&&results.get(latest)!=='blocked'){
+ $('scene-reading').replaceChildren(latest?nameFor(latest)+(usable(latest)?' · '+classification(latest):''):'Ready to scan');
+ $('source-detail').textContent=latest?describe(latest):sensors.filter(s=>$(s.id).checked).map(s=>s.name+' '+s.range+' m').join(' · ')||'All sensors off';
+ if(latest&&showRange(latest)){
    const d=document.createElement('strong');d.textContent=distanceFor(latest).toFixed(1)+' m';$('scene-reading').append(d);
  }
  $('qty').textContent=items.length;$('count').textContent=items.length===1?'1 object':items.length+' objects';$('empty').hidden=!!items.length;$('add').disabled=items.length>=LIMIT;$('place').disabled=!graphics||items.length>=LIMIT;
- const list=$('objects');list.replaceChildren();for(const o of items){const row=document.createElement('div');row.className='object';row.setAttribute('role','listitem');const info=document.createElement('div'),title=document.createElement('b'),small=document.createElement('small');title.textContent=nameFor(o);small.textContent=results.has(o)?classification(o):"Scanning"+' · simulated';info.append(title,small);const d=document.createElement('strong');d.hidden=!results.has(o)||results.get(o)==='blocked';d.textContent=`${distanceFor(o).toFixed(1)} m`;const remove=document.createElement('button');remove.textContent='Remove';remove.setAttribute('aria-label',`Remove ${title.textContent}`);remove.onclick=()=>{items=items.filter(i=>i.id!==o.id);beginScan();};row.append(info,d,remove);list.append(row);}
+ const list=$('objects');list.replaceChildren();for(const o of items){const row=document.createElement('div');row.className='object';row.setAttribute('role','listitem');const info=document.createElement('div'),title=document.createElement('b'),small=document.createElement('small');title.textContent=nameFor(o);small.textContent=(usable(o)?classification(o)+' · ':'')+describe(o);info.append(title,small);const d=document.createElement('strong');d.hidden=!showRange(o);d.textContent=showRange(o)?distanceFor(o).toFixed(1)+' m':'';const remove=document.createElement('button');remove.textContent='Remove';remove.setAttribute('aria-label',`Remove ${title.textContent}`);remove.onclick=()=>{items=items.filter(i=>i.id!==o.id);beginScan();};row.append(info,d,remove);list.append(row);}
  if(rebuild)graphics?.setItems(items);else graphics?.refresh();const injured=items.filter(o=>results.get(o)==='injured').sort((a,b)=>distanceFor(a)-distanceFor(b))[0];const sig=injured?`${injured.id}:${distanceFor(injured).toFixed(3)}`:'';if(sig!==lastInjured){if(lastInjured){window.TrinetraNarrator?.cancelScope('sos');sos.reset();}lastInjured=sig;if(injured)tab('emergency');sos.detect(injured?{distance:distanceFor(injured)}:null);}
 }
 function clearIncident(){window.TrinetraNarrator?.cancelScope('sos');sos.reset();lastInjured='';}
 function setScenario(value){seed=Number(value)>>>0;$('seed').value=seed;items=scenario(seed);nextId=items.length+1;clearIncident();beginScan();}
 $('add').onclick=()=>add(selected,placement().x,placement().z);$('place').onclick=()=>setPlacement(!placing);$('reset').onclick=()=>{items=[];nextId=1;cancelScan();clearIncident();setPlacement(false);renderState();message('Scene cleared.');};$('surprise').onclick=()=>{setPlacement(false);setScenario(randomSeed())};$('replay').onclick=()=>{setPlacement(false);setScenario($('seed').value)};$('orbit-reset').onclick=()=>graphics?.resetView();
-for(const id of ['lidar','radar','camera'])$(id).onchange=()=>graphics?.setOverlay(id,$(id).checked);
+for(const {id} of sensors)$(id).onchange=()=>{
+ graphics?.setOverlay(id,$(id).checked);
+ beginScan();
+};
 function initGraphics(){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x050506);
@@ -137,7 +158,8 @@ function initGraphics(){
   const x=(projected.x+1)*viewport.clientWidth/2,y=(1-projected.y)*viewport.clientHeight/2;
   if(projected.z<1&&projected.z>0&&x>60&&x<viewport.clientWidth-60&&y>50&&y<viewport.clientHeight-80){
     tag.hidden=false;tag.style.left=x+'px';tag.style.top=y+'px';
-    const label=preview?(addObstacle(items,selected,o.x,o.z,nextId)===items?'Spot unavailable':'Preview'):nameFor(o);
+    const previewReading=preview?coverage(o,flags(),obscured(o,items)):null;
+    const label=preview?(addObstacle(items,selected,o.x,o.z,nextId)===items?'Spot unavailable':fault[previewReading.mode]||previewReading.via):nameFor(o);
     if(tag.textContent!==label)tag.textContent=label;
   }else tag.hidden=true;
  }
@@ -197,7 +219,16 @@ function initGraphics(){
  // Show conceptual, illustrative spatial coverage; not actual sensor output.
  const sensor=new Map();function sector(radius,angle,color,opacity,inner=.0){const a=-angle/2,steps=128;const points=[];for(let i=0;i<=steps;i++){const theta=a+angle*i/steps;points.push(Math.sin(theta)*radius,0,Math.cos(theta)*radius)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));const line=new THREE.Line(g,new THREE.LineBasicMaterial({color,transparent:true,opacity}));return line;}
  function wedge(radius,angle,color,opacity,y){const pts=[0,0,0];for(let i=0;i<=32;i++){const t=-angle/2+angle*i/32;pts.push(Math.sin(t)*radius,0,Math.cos(t)*radius)}const indices=[];for(let i=1;i<33;i++)indices.push(0,i,i+1);const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));geom.setIndex(indices);const mesh=new THREE.Mesh(geom,new THREE.MeshBasicMaterial({color,opacity,transparent:true,side:THREE.DoubleSide,depthWrite:false}));mesh.position.y=y;return mesh;}
- for(const [id,color,angle,radius,opacity] of [['lidar',0xffffff,Math.PI*2,35,.013],['radar',0xffffff,1.25,13,.025],['camera',0xffffff,.75,9,.05]]){const group=new THREE.Group();group.position.set(0,.025,0);group.add(wedge(radius,angle,color,opacity,.006));for(let j=3;j<=radius;j+=3){const l=sector(j,angle,color,.14);l.position.y=.015;group.add(l);}if(id==="radar"){const rear=group.clone();rear.rotation.y=Math.PI;rear.position.y=0;group.add(rear)}scene.add(group);sensor.set(id,group);}
+ for(const {id,angle,range,opacity,axes} of sensors){
+   const layer=new THREE.Group();layer.position.y=.025;
+   for(const axis of axes){
+     const g=new THREE.Group();g.rotation.y=-axis;
+     g.add(wedge(range,angle,0xffffff,opacity,.006));
+     for(let j=3;j<range;j+=3)g.add(sector(j,angle,0xffffff,.105));
+     g.add(sector(range,angle,0xffffff,.38));layer.add(g);
+   }
+   scene.add(layer);sensor.set(id,layer);layer.visible=$(id).checked;
+ }
  const zone=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CircleGeometry(1,128)),new THREE.LineBasicMaterial({color:0x606477,transparent:true,opacity:.45}));zone.rotation.x=-Math.PI/2;zone.position.set(0,.03,0);scene.add(zone);zone.visible=false;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),cache=new Map(),group=new THREE.Group();scene.add(group);function loadModel(file){if(!cache.has(file))cache.set(file,loader.loadAsync(`./models/${file}`).then(g=>g.scene).catch(e=>{console.warn('Model unavailable',file,e);return null}));return cache.get(file);}
  function fit(model,height=null){model.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3());const k=height?height/(s.y||1):4.6/(Math.max(s.x,s.y,s.z)||1);model.scale.multiplyScalar(k);model.updateMatrixWorld(true);b=new THREE.Box3().setFromObject(model);const c=b.getCenter(new THREE.Vector3());model.position.set(-c.x,-b.min.y,-c.z);return model;}
@@ -216,7 +247,7 @@ function initGraphics(){
      const model=await loadModel(spec.file);
      return [key,model?descriptor(poseFor(model,key)):null];
    }));
-   const refs=await templates;
+   const refs=await templates;await loadModel(OBSTACLE_TYPES[o.type].file);
    const object=visuals.get(o);
    return object?identify(descriptor(object),refs):'unknown';
  }
@@ -226,7 +257,7 @@ function initGraphics(){
  function setItems(list){
   preview=cursor.visible=false;
   focused=list.at(-1);
-  frameView();const token=++epoch;clearGroup();for(const o of list){const holder=new THREE.Group();holder.position.set(o.x,0,o.z);group.add(holder);const mark=placeholder(o);holder.add(mark);const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({length:32},(_,i)=>new THREE.Vector3(Math.cos(i/32*Math.PI*2)*.7,.03,Math.sin(i/32*Math.PI*2)*.7))),new THREE.LineBasicMaterial({color:o.type==='injured'?0xf4ab96:0x9ebaf4}));holder.add(ring);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-o.x,.07,-o.z),new THREE.Vector3(0,.07,0)]),new THREE.LineDashedMaterial({color:0x8193b7,dashSize:.18,gapSize:.16,transparent:true,opacity:.45}));line.computeLineDistances();holder.add(line);holder.userData.owned=[mark,ring,line];loadModel(OBSTACLE_TYPES[o.type].file).then(base=>{if(epoch!==token||!base)return;const model=poseFor(base,o.type);holder.add(model);visuals.set(o,model);holder.remove(mark);render();});}render();}
+  frameView();const token=++epoch;clearGroup();for(const o of list){const holder=new THREE.Group();holder.position.set(o.x,0,o.z);group.add(holder);const mark=placeholder(o);holder.add(mark);const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({length:32},(_,i)=>new THREE.Vector3(Math.cos(i/32*Math.PI*2)*.7,.03,Math.sin(i/32*Math.PI*2)*.7))),new THREE.LineBasicMaterial({color:o.type==='injured'?0xf4ab96:0x9ebaf4}));holder.add(ring);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-o.x,.07,-o.z),new THREE.Vector3(0,.07,0)]),new THREE.LineDashedMaterial({color:0x8193b7,dashSize:.18,gapSize:.16,transparent:true,opacity:.45}));line.computeLineDistances();line.visible=ring.visible=usable(o);holder.add(line);holder.userData.owned=[mark,ring,line];loadModel(OBSTACLE_TYPES[o.type].file).then(base=>{if(epoch!==token||!base)return;const model=poseFor(base,o.type);holder.add(model);visuals.set(o,model);holder.remove(mark);render();});}render();}
 
  const {unit:ambulance,roll}=buildRescue();
  scene.add(ambulance);
