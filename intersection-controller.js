@@ -52,7 +52,7 @@ function zoneInside(j,a){
  return j.approaches.some(p=>{
   const along=dx*p.ux+dz*p.uz,lat=dx*p.uz-dz*p.ux;
   const hs=Math.sin(a.h),hc=Math.cos(a.h),f=a.r+Math.abs(hs*p.ux+hc*p.uz)*a.len,side=a.r+Math.abs(hs*p.uz-hc*p.ux)*a.len;
-  return along+f>0&&along-f<p.stopDistance-EPS&&Math.abs(lat)<p.halfWidth+side;
+  return along+f>0&&along-f<Math.min(p.stopDistance,p.halfWidth+3)-EPS&&Math.abs(lat)<p.halfWidth+side;
  });
 }
 function crossingInside(c,a){const e=envelope(a);if(!e)return false;const dx=a.x-c.x,dz=a.z-c.z;
@@ -132,11 +132,14 @@ export function createIntersectionController({graph,signals=[],crossings=[],mode
  function choose(s){
   s.requests=s.requests.filter(r=>r.expires>now);
   const req=s.requests.shift();if(req)return {edge:req.inEdge,protectedMovement:req.movement};
-  if(s.waitingPed.size&&s.vehicleServedSinceWalk&&now-s.walkLast>=Math.max(20,T.minGreen+T.amber+T.allRed))return {edge:'walk'};
   const list=s.j.approaches;
-  if(s.mode==='fixed'||s.mode==='manual'){s.cursor=(s.cursor+1)%list.length;return {edge:list[s.cursor].edge};}
+  if(s.mode==='fixed'||s.mode==='manual'){const sinceWalk=Number.isFinite(s.walkLast)?now-s.walkLast:now;
+   if(s.waitingPed.size&&s.vehicleServedSinceWalk&&sinceWalk>=Math.max(20,T.minGreen+T.amber+T.allRed))return {edge:'walk'};
+   s.cursor=(s.cursor+1)%list.length;return {edge:list[s.cursor].edge};}
   const demand=[...s.demand.values()],hasExit=d=>s.j.movements.some(m=>m.inEdge===d.edge&&!s.demand.get(m.outEdge)?.downstreamBlocked);
   const starved=demand.filter(d=>hasExit(d)&&d.maxWait>=T.maxWait&&now-(s.served.get(d.edge)??-Infinity)>=T.minGreen+T.amber+T.allRed).sort((a,b)=>(s.served.get(a.edge)??-Infinity)-(s.served.get(b.edge)??-Infinity)||b.maxWait-a.maxWait||a.edge-b.edge);
+  const sinceWalk=Number.isFinite(s.walkLast)?now-s.walkLast:now;
+  if(s.waitingPed.size&&s.vehicleServedSinceWalk&&sinceWalk>=Math.max(20,T.minGreen+T.amber+T.allRed)&&(!starved.length||sinceWalk>=90))return {edge:'walk'};
   if(starved.length)return{edge:starved[0].edge};
   const eligible=demand.filter(d=>d.approaching&&hasExit(d));
   const alternate=eligible.filter(d=>d.edge!==s.lastGreen);

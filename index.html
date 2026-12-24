@@ -128,7 +128,7 @@ import {createNavigationMap,remainingDistance,nextManeuver,travelEstimate,DESTIN
 import {trafficModelFit,preserveTrafficPbr,isTrafficModelClass} from './traffic-model-fit.js';
 import {createTrafficManager,trafficClearance} from './traffic-manager.js?v=flow2';
 import {createPedestrianNetwork,buildCrossingMarkings,buildPedestrianCrossings,activeCrossings} from './urban-pedestrians.js';
-import {createIntersectionController,buildIntersectionRegistry} from './intersection-controller.js';
+import {createIntersectionController,buildIntersectionRegistry} from './intersection-controller.js?v=signal2';
 import {egoSignalCapsule,observeEgoSignal,egoMayCrossStopLine,signalForHeading,observeScriptedSignal} from './intersection-observation.js';
 import {createSignalInfrastructure} from './signal-infrastructure.js';
 import {mountTrafficControlPanel} from './traffic-control-panel.js';
@@ -460,7 +460,7 @@ const autonomySupervisor=createAutonomySupervisor({step,isDrivablePose:(x,z,h)=>
 function resetAutonomy(){autonomySupervisor.reset();autonomyVoice.reset();autonomyPanel?.reset();comfortMetrics.reset();appliedCmd=null;guardReport=null;routePlanDistance=null;routePlanRef=null;routeProgressModel=null;routeProgressSample=null;}
 function applySimulationPause(value){simulationPaused=!!value;singleStepRequested=false;$('pauseSimulation').textContent=simulationPaused?'Resume simulation':'Pause simulation';$('pauseSimulation').setAttribute('aria-pressed',String(simulationPaused));$('stepSimulation').disabled=!simulationPaused||!debugOn;if(simulationPaused){autonomyVoice.reset();suspendAudio();}else if(ac&&ac.state==='suspended'&&!document.hidden)void ac.resume().catch(()=>{});}
 const violationDetector=createRedLightDetector({maxEvents:100});let ctrlTick=-Infinity;
-function resetIntersectionAuthority(){intersectionController=createIntersectionController({graph:GRAPH,signals:SIGNALS,crossings:allCrossings,timing:{minGreen:6,maxGreen:9,amber:2,allRed:1,walk:3,maxWait:10},mode:signalFailed?'failure':'adaptive'});ctrlTick=-Infinity;violationDetector.reset();}
+function resetIntersectionAuthority(){intersectionController=createIntersectionController({graph:GRAPH,signals:SIGNALS,crossings:allCrossings,timing:{minGreen:4,maxGreen:6,amber:1,allRed:1,walk:3,maxWait:8},mode:signalFailed?'failure':'adaptive'});ctrlTick=-Infinity;violationDetector.reset();}
 function syncIntersectionAuthority(){if(!intersectionController||!s)return;if(signalTime()-ctrlTick<.049)return;ctrlTick=signalTime();const actors=worldActors(),ego=egoSignalCapsule(s,CAR);intersectionController.update({simTime:signalTime(),actors,ego,activeCrossings:activeCrossings(pedestrians)});violationDetector.update({actors:[...actors,ego],registry:intersectionController.registry,simTime:signalTime(),getPhase:(nodeId,inEdge,outEdge)=>intersectionController.phaseForApproach(nodeId,inEdge,outEdge),isCommitted:(nodeId,inEdge,actor)=>{const r=intersectionController.reservationFor(nodeId);return !!(r?.actorId===String(actor.id)&&r.entered);},signalsOn:true});}
 function visibleSignalPhase(sig,pose=s){return intersectionController?signalForHeading(intersectionController,sig,pose):null;}
 function selectCCTVJunction(id){const entry=signalRegistry.find(j=>j.id===id);if(entry?.signal)cctv?.select(String(entry.signal.id));}
