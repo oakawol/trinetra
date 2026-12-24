@@ -655,19 +655,19 @@ export function think(s, dt) {
   // veto remains independent of the soft centerline preference.
   let lane=null,lanePursuit=null;
   const nearLane=nearestRoadPoint(s.x,s.z),wide=s.strictMedian&&s.roadModel&&nearLane.edge.lanes>=4;
-  if(s.route && (!signalStopping||wide) && !m.rev && m.hold<=0 && fwd>(wide?7:30) && finalDist>(wide?9:55)){
+  if(s.route && !m.rev && finalDist>9){
     const near=nearLane,e=near.edge,a=GRAPH.nodes[e.a],b=GRAPH.nodes[e.b];
     const ux=(b.x-a.x)/e.length,uz=(b.z-a.z)/e.length,alignment=sh*ux+ch*uz;
     const nodeDist=Math.min(near.t,1-near.t)*e.length;
-    if((wide||e.lanes===2) && e.district!=='Central Chowk' && Math.abs(alignment)>(wide?.80:.94) && (wide||nodeDist>24) && near.d<e.halfWidth-1){
+    if((wide||e.lanes===2) && e.district!=='Central Chowk' && Math.abs(alignment)>(wide?.80:.94) && (wide||nodeDist>13) && near.d<e.halfWidth-1){
       const dir=Math.sign(alignment),tx=ux*dir,tz=uz*dir,nx=tz,nz=-tx;
       const goalSide=(target0.x-near.x)*nx+(target0.z-near.z)*nz,lateral=(s.x-near.x)*nx+(s.z-near.z)*nz;
       const leftProjection=ch*nx-sh*nz,fwdProjection=sh*nx+ch*nz;
       const clear=!pts.some(p=>p.z>-2&&p.z<22&&Math.abs(lateral+p.x*leftProjection+p.z*fwdProjection)<4.65);
-      if(Math.abs(goalSide)<(wide?6:4.5)&&(wide||clear)){
+      if(Math.abs(goalSide)<(wide?6:5)||(!wide&&nodeDist>16)){
         const halfLanes=Math.max(1,Math.floor(e.lanes/2)),width=e.halfWidth/halfLanes;
         const offset=wide?width*(Math.min(halfLanes-1,Math.max(0,Math.floor(lateral/width)))+.5):e.halfWidth*.5;
-        const look=wide?Math.min(13,Math.max(7,speed*1.5)):13;
+        const look=Math.min(13,Math.max(7,speed*1.5));
         const wx=tx*look+nx*(offset-lateral),wz=tz*look+nz*(offset-lateral),gx=wx*ch-wz*sh,gz=wx*sh+wz*ch;
         lanePursuit=Math.max(-maxS,Math.min(maxS,Math.atan(2*CAR.wheelbase*gx/(gx*gx+gz*gz))));
         lane={lateral,offset,leftProjection,fwdProjection,angle:Math.atan2(tx,tz),wide:!!wide};
@@ -817,7 +817,7 @@ export function think(s, dt) {
     if(lane&&!passActive){
       const lateral=lane.lateral+endL*lane.leftProjection+endF*lane.fwdProjection;
       const yaw=Math.atan2(Math.sin(s.h+k*L-lane.angle),Math.cos(s.h+k*L-lane.angle));
-      cost += 3*Math.abs(lateral-lane.offset)+6*Math.abs(yaw);
+      cost += 5*Math.abs(lateral-lane.offset)+8*Math.abs(yaw)+22*Math.max(0, CAR.halfWidth+.18-lateral);
     }
     if (s.route&&!passActive) {
       // Road frame containment against the nearest graph edge.
