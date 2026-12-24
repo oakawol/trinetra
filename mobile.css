@@ -1,0 +1,102 @@
+/* TRINETRA mobile layout. Loaded last so phone rules win over the
+   desktop shell stylesheets. Desktop above 700px is untouched. */
+@media (max-width:700px){
+  html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+  button,a,select,input,label{touch-action:manipulation}
+  select,input[type="text"],input[type="search"]{font-size:16px}
+
+  /* Top bar: brand + actions on row one, full width nav on row two */
+  #topbar{padding:calc(6px + env(safe-area-inset-top)) 8px 6px;gap:6px}
+  #topbar .brand{font-size:13px;letter-spacing:.1em;padding:9px}
+  #topbar .viewNav{display:flex;width:calc(100vw - 16px);box-sizing:border-box}
+  #topbar .viewNav button,#topbar .viewNav .navLink{
+    flex:1 1 0;min-width:0;min-height:44px;padding:9px 2px;
+    font-size:11.5px;white-space:nowrap;text-align:center}
+  #topbar #infoBtn{width:44px;height:44px;flex:none}
+  #topbar .tn-narrator summary{width:44px;height:44px;min-height:44px}
+  .tn-narrator-controls{width:min(280px,calc(100vw - 16px));
+    max-height:calc(100dvh - 130px);overflow:auto}
+  .tn-narrator-controls button,.tn-narrator-controls select{min-height:44px}
+  .tn-narrator-controls input[type="range"]{height:44px}
+  #credit{right:8px;width:calc(100vw - 16px);box-sizing:border-box;
+    max-height:calc(100dvh - 140px);overflow:auto}
+
+  /* Status island and trip card stack without covering each other */
+  #hud.glass.mini,body.cockpit #hud.glass.mini{
+    left:8px;right:8px;width:auto;max-width:none;transform:none}
+  #hud #collapseBtn{min-height:48px;width:100%}
+  #hud:not(.mini){left:8px;right:8px;width:auto;max-width:none;transform:none;
+    max-height:calc(100dvh - 250px);overflow:auto}
+  #tripCard{left:8px;max-width:calc(100vw - 112px)}
+  #tripMap{min-height:52px}
+  #trafficControl{right:8px;width:min(320px,calc(100vw - 16px))}
+  #trafficControl .tcp-toggle{min-height:48px;padding:10px 12px}
+  #trafficControl .tcp-body{max-height:52dvh;overflow:auto}
+  #trafficControl button{min-height:44px}
+
+  /* Bottom dock: all eight controls visible, two rows of four */
+  #bar{left:8px;right:8px;width:auto;max-width:none;transform:none;
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:4px;padding:6px;border-radius:20px;overflow:visible}
+  #bar button{min-width:0;width:auto;min-height:52px;padding:5px 2px;
+    font-size:10px;line-height:1.15;white-space:normal;text-align:center}
+  #bar button::before{width:18px;height:18px;flex:none}
+
+  /* Panels sit above the two row dock and stay inside the screen */
+  #driveTablet{left:8px;right:8px;width:auto;max-width:none;
+    bottom:calc(128px + env(safe-area-inset-bottom))}
+  #driveTablet.spatial-max{left:8px;right:8px;width:auto}
+  #driveTablet .tablet-tools button{min-width:42px;min-height:42px}
+  #driveTablet .tablet-tools select{min-height:42px;max-width:38vw}
+  #driveTabletCanvas{max-height:34dvh;object-fit:contain}
+  #speedo{right:8px;bottom:calc(128px + env(safe-area-inset-bottom));
+    width:min(168px,calc(100vw - 16px))}
+  #controlsPop{left:8px;right:8px;width:auto;transform:none;
+    bottom:calc(128px + env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 260px);overflow:auto}
+  #controlsPop button{min-height:44px}
+  #predPanel{left:8px;right:8px;width:auto;max-width:none;
+    max-height:calc(100dvh - 270px);overflow:auto}
+  body.cockpit #predPanel{bottom:calc(128px + env(safe-area-inset-bottom));
+    width:auto;max-height:38dvh}
+  #cockpitControls{left:8px;min-height:44px;padding:10px 16px;
+    bottom:calc(128px + env(safe-area-inset-bottom))}
+  #autonomyDebug{left:8px !important;width:calc(100vw - 16px) !important;
+    bottom:calc(128px + env(safe-area-inset-bottom)) !important;
+    max-height:42dvh;overflow:auto}
+  #driveToast{bottom:calc(134px + env(safe-area-inset-bottom));
+    width:max-content;max-width:calc(100vw - 32px);text-align:center}
+
+  /* Maps becomes a full screen sheet */
+  #cityMap{padding:0}
+  #cityMapCard{width:100vw;max-width:none;height:100dvh;max-height:none;
+    border-radius:0;padding:calc(10px + env(safe-area-inset-top)) 10px
+    calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
+  #cityMap button{min-height:44px}
+  #cityMap input{min-height:44px}
+  #mapPlaces button{min-height:48px}
+}
+@media (max-width:380px){
+  #topbar .viewNav button,#topbar .viewNav .navLink{font-size:10.5px}
+  #bar button{font-size:9.5px}
+  #tripCard{max-width:calc(100vw - 104px)}
+}
+/* Phones turned sideways: one dock row, panels use the side space */
+@media (max-height:500px) and (max-width:950px){
+  #topbar{grid-template-rows:40px 40px}
+  #bar{grid-template-columns:repeat(8,minmax(0,1fr))}
+  #bar button{min-height:46px}
+  #driveTablet{left:auto;right:8px;width:min(38vw,360px);
+    bottom:calc(72px + env(safe-area-inset-bottom))}
+  #speedo,#controlsPop,#cockpitControls,#autonomyDebug{
+    bottom:calc(72px + env(safe-area-inset-bottom))}
+  #controlsPop{left:auto;right:8px;width:min(360px,calc(100vw - 16px));
+    max-height:calc(100dvh - 170px)}
+  #hud:not(.mini){max-height:calc(100dvh - 190px)}
+}
+@media (max-width:700px){
+  #hud:not(.mini),#controlsPop,#predPanel,#credit,.tn-narrator-controls{
+    background:rgba(10,12,16,.97)}
+  #hud:not(.mini){z-index:23}
+}

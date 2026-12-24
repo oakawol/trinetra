@@ -103,15 +103,16 @@ export function createTrafficManager({graph=GRAPH,seed=42,target=TRAFFIC_LIMITS.
    for(const o of hash.query(candidate.x,candidate.z,10)){if(o===exclude)continue;checks++;if(trafficClearance(candidate,o)<padding)return true;}
    return false;
  }
- function trySpawn(hash,ego,minRadius=config.spawnDistance||155){
+ function trySpawn(hash,ego,minRadius=config.spawnDistance||155,focus=null){
   for(let tries=0;tries<24;tries++){
-   const edgeId=Math.floor(rng()*graph.edges.length),edge=graph.edges[edgeId],dir=rng()<.5?-1:1,[type,variant]=modelType(),resolved=resolveVehicle?.(type,variant,'npc-'+nextId),dim=resolved&&Number.isFinite(resolved.r)&&resolved.r>0&&Number.isFinite(resolved.len)&&resolved.len>=0&&Number.isFinite(resolved.height)&&resolved.height>0?resolved:ENTITY_DIMS[type],laneCount=Math.max(1,Math.floor((edge.lanes||2)/2)),lane=rng()<config.laneDiscipline?laneCount-1:Math.floor(rng()*laneCount),track=locus(graph,edge,dir,lane,type);
+   const edgeId=focus?.edge??Math.floor(rng()*graph.edges.length),edge=graph.edges[edgeId],dir=focus?.dir??(rng()<.5?-1:1),[type,variant]=modelType(),resolved=resolveVehicle?.(type,variant,'npc-'+nextId),dim=resolved&&Number.isFinite(resolved.r)&&resolved.r>0&&Number.isFinite(resolved.len)&&resolved.len>=0&&Number.isFinite(resolved.height)&&resolved.height>0?resolved:ENTITY_DIMS[type],laneCount=Math.max(1,Math.floor((edge.lanes||2)/2)),lane=rng()<config.laneDiscipline?laneCount-1:Math.floor(rng()*laneCount),track=locus(graph,edge,dir,lane,type);
    const margin=dim.r+dim.len+1,lo=Math.max(track.start,controlledApproach(track.from,edgeId)?.stopDistance||0)+margin,hi=Math.min(track.end,track.length-(controlledApproach(track.to,edgeId)?.stopDistance||0))-margin;if(hi<=lo)continue;
    const progress=lo+(hi-lo)*rng(),p=track.at(progress),legacyDesiredDraw=rng(),baseDriver=createDriverProfile({seed,id:'npc-'+nextId,type,variant}),driver=configuredProfile(baseDriver),desired=driver.desired,a={...p,id:'npc-'+nextId,managedTraffic:true,category:'movingVehicle',type,variant,registryId:resolved?.registryId||null,r:dim.r,len:dim.len,height:dim.height,edge:edgeId,dir,lane,track,progress,speed:Math.min(desired,edge.speed||8)*(.6+.35*rng()),baseDriver,driver,memory:createDriverMemory(driver),behavior:createBehaviorState(),phase:'road',next:null,turn:null,reservedNode:null,vx:0,vz:0,state:'cruise',change:null,followTime:0,indicator:null,braking:false};
    // Preserve Phase01 spawn/journey RNG stream; behavior has its own seeded stream.
    for(let draw=0;draw<12;draw++)rng();
    if(point(ego)&&Math.hypot(a.x-ego.x,a.z-ego.z)<minRadius)continue;
-   if(occupied(a,hash,null,null,1.15))continue;
+   if(focus&&((a.x-ego.x)*Math.sin(ego.h)+(a.z-ego.z)*Math.cos(ego.h)<22||Math.hypot(a.x-ego.x,a.z-ego.z)>165))continue;
+   if(occupied(a,hash,null,null,focus?5:1.15))continue;
    nextId++;assignJourney(a,track.to);a.prevX=a.x;a.prevZ=a.z;a.prevH=a.h;a.vx=Math.sin(a.h)*a.speed;a.vz=Math.cos(a.h)*a.speed;actors.push(a);hash.add(a);return true;
   }
   return false;
@@ -285,9 +286,23 @@ export function createTrafficManager({graph=GRAPH,seed=42,target=TRAFFIC_LIMITS.
   }
   metrics={occupiedCells:hash.cells.size,maxCellOccupancy:Math.max(0,...Array.from(hash.cells.values(),s=>s.size)),queries:hash.queries,candidates:hash.candidates,averageCandidates:hash.queries?hash.candidates/hash.queries:0};ticks++;
  }
- function prime({ego=null,blockers=[],intersectionController:provider=authority}={}){setAuthority(provider);lastEgo=point(ego)?{x:ego.x,z:ego.z}:null;const hash=new TrafficSpatialHash(config.cellSize||20);for(const o of blockers)if(external(o))hash.add(o);for(const a of actors)hash.add(a);
+ function prime({ego=null,opening=false,blockers=[],intersectionController:provider=authority}={}){setAuthority(provider);lastEgo=point(ego)?{x:ego.x,z:ego.z}:null;const hash=new TrafficSpatialHash(config.cellSize||20);for(const o of blockers)if(external(o))hash.add(o);for(const a of actors)hash.add(a);
   // Called before first rendered frame: populate the whole graph while
   // respecting an immediate player exclusion. Later births are offscreen.
+  if(opening&&ego&&goal>=50){
+    // Populate legal lanes at launch only. Keep normal journey and signal logic.
+    const edge=graph.edges.findIndex(e=>[graph.nodes[e.a],graph.nodes[e.b]].every(n=>n.z===-160&&n.x<=-160));
+    if(edge>=0){
+      const e=graph.edges[edge],east=graph.nodes[e.a].x<graph.nodes[e.b].x?1:-1;
+      const junction=east===1?e.b:e.a;
+      for(const dir of [-east,-east,-east,-east,-east,east,east])trySpawn(hash,ego,20,{edge,dir});
+      for(const out of graph.adj[junction]){
+        if(out.edge===edge)continue;
+        const toward=-directionOf(graph.edges[out.edge],junction);
+        for(let i=0;i<3;i++)trySpawn(hash,ego,20,{edge:out.edge,dir:toward});
+      }
+    }
+  }
   const budget=Math.max(0,goal-actors.length);for(let i=0;i<budget;i++)if(!trySpawn(hash,ego,20))break;return actors;}
  function tick(dt,{ego=null,blockers=[],signalsOn=true,simTime=null,crossingConstraint=null,crossingAhead=null,intersectionController:provider=authority,intersectionUpdate=true,activeCrossings=null}={}){
   setAuthority(provider);if(!finite(dt)||dt<=0)return actors;
