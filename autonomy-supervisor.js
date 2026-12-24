@@ -74,12 +74,54 @@ export function sweptPavement(before,after,car,isDrivablePose){
 export function createAutonomySupervisor({step,isDrivablePose,car,mount=1.49,maxScanAge=.25}){
   if(typeof step!=='function'||typeof isDrivablePose!=='function'||!car)throw Error('Missing virtual dynamics');
   let observation=null,lastThrottle=0,lastBrake=0,report={status:'unobserved'},lastTime=null;
-  const reset=()=>{observation=null;lastThrottle=lastBrake=0;lastTime=null;report={status:'unobserved'};};
+  // Stuck watchdog: planner throttling hard, gap clear, speed zero, yet the
+  // physical step is held every tick (pavement / observed footprint /
+  // junction admission). After a short hold, search checked creep arcs.
+  let holdSince=null,lastWatchdogSearch=-99,recoveryUntil=-99,recoverySteer=0,recoveryDir=1;
+  const reset=()=>{observation=null;lastThrottle=lastBrake=0;lastTime=null;report={status:'unobserved'};holdSince=null;recoveryUntil=-99;};
   const observe=(scan,pose,time)=>observation=captureSupervisorScan(scan,pose,time,mount);
   const valid=(s,c,dt,now)=>poseOK(s)&&finite(s.v)&&finite(s.steer)&&cmdOK(c)&&finite(dt)&&dt>0&&dt<=.5&&finite(now);
   function trial(s,c,dt){
-    const copy={x:s.x,z:s.z,h:s.h,v:s.v,steer:s.steer,roadConstrained:false};
+    const copy={x:s.x,z:s.z,h:s.h,v:s.v,steer:s.steer,roadConstrained:false,
+      intersectionAdvance:s.intersectionAdvance};
     step(copy,c,dt);return copy;
+  }
+  // Lookahead-check one creep arc: pavement, observed footprints (time
+  // propagated) and the junction admission gate must all pass.
+  function arcSafe(s,steer,dir,age,constrained,alreadyOff){
+    let pose={x:s.x,z:s.z,h:s.h,v:0,steer:s.steer};
+    for(let i=0;i<25;i++){
+      const cmd={gear:dir,throttle:Math.abs(pose.v)>=1.4?0:.5,brake:0,steer,horn:false,rpm:1200};
+      const next=trial({...pose,intersectionAdvance:s.intersectionAdvance},cmd,.1);
+      if(next.intersectionBoundaryHold)return null;
+      if(constrained&&!alreadyOff&&!sweptPavement(pose,next,car,isDrivablePose))return null;
+      if(alreadyOff&&i>=12&&!isDrivablePose(next.x,next.z,next.h))return null;
+      if(observation&&sweptObserved(pose,next,observation.points,car,Math.max(0,age)+i*.1,Math.max(0,age)+(i+1)*.1).blocked)return null;
+      pose=next;
+    }
+    const dx=pose.x-s.x,dz=pose.z-s.z;
+    const forward=dx*Math.sin(s.h)+dz*Math.cos(s.h);
+    if(Math.hypot(dx,dz)<=.7)return null;
+    const target=(Array.isArray(s.route)&&s.route[0])||s.goal;
+    const routeGain=target&&finite(target.x)&&finite(target.z)
+      ? Math.hypot(target.x-s.x,target.z-s.z)-Math.hypot(target.x-pose.x,target.z-pose.z)
+      : 0;
+    return {forward,dist:Math.hypot(dx,dz),routeGain};
+  }
+  function watchdogArc(s,c,age,constrained,alreadyOff){
+    let best=null;
+    for(const dir of [1,-1]){
+      for(const steer of [0,.15,-.15,.3,-.3,.45,-.45,.6,-.6]){
+        const r=arcSafe(s,steer,dir,age,constrained,alreadyOff);
+        if(!r)continue;
+        // Prefer forward progress along current heading, gentle steer,
+        // forward gear. Reverse only when no forward arc is safe.
+        const score=r.forward*2+r.routeGain*2-Math.abs(steer)*1.5-(dir<0?20:0)
+          -Math.abs(steer-c.steer)*.3;
+        if(!best||score>best.score)best={dir,steer,score};
+      }
+    }
+    return best;
   }
   function limitCommand(s,c,dt,{now,speedLimit=c?.speedLimit}={}){
     report={status:"clear"};
@@ -126,24 +168,67 @@ export function createAutonomySupervisor({step,isDrivablePose,car,mount=1.49,max
       if(s&&finite(s.v))s.v=0;
       return {command:limited,...report};
     }
-    const proposed=trial(s,limited,dt),constrained=s.roadConstrained===true||s.mem?.cityRoadGuard===true;
+    const constrained=s.roadConstrained===true||s.mem?.cityRoadGuard===true;
     const age=observation?opts.now-observation.time:Infinity;
+    // Active watchdog recovery overrides the stuck planner steer with a
+    // checked creep arc for a few seconds.
+    let effective=limited;
+    if(opts.now<recoveryUntil&&Math.abs(s.v)<1.4&&c.gear===1&&c.throttle>.2&&
+       !['SIGNAL_WAIT','BLOCKED','EMERGENCY','FALLBACK','ARRIVED'].includes(c.state)){
+      effective={...limited,gear:recoveryDir,throttle:Math.abs(s.v)>=1.4?0:.5,brake:0,steer:recoverySteer,horn:false};
+    }
+    const proposed=trial(s,effective,dt);
     let hit=null;
-    if(constrained&&!sweptPavement(s,proposed,car,isDrivablePose))hit={reason:'pavement footprint'};
-    else if(finite(age)&&age>=-.001&&age<=maxScanAge) {
+    if(proposed.intersectionBoundaryHold)hit={reason:'intersection admission'};
+    // Escape allowance: if the current pose is already off pavement
+    // (Central Chowk ring edge), every tiny recovery step fails the sweep
+    // and the car holds BLOCKED forever. Allow low-speed creep back on;
+    // the observed-footprint check below still applies, and leaving
+    // pavement from a valid pose is still held.
+    const alreadyOffPavement=constrained&&!isDrivablePose(s.x,s.z,s.h);
+    if(!hit&&constrained&&!alreadyOffPavement&&!sweptPavement(s,proposed,car,isDrivablePose))hit={reason:'pavement footprint'};
+    else if(!hit&&alreadyOffPavement&&Math.abs(proposed.v)>1.6)hit={reason:'pavement footprint'};
+    if(!hit&&finite(age)&&age>=-.001&&age<=maxScanAge) {
       const result=sweptObserved(s,proposed,observation.points,car,Math.max(0,age),Math.max(0,age)+dt);
       if(result.blocked)hit=result;
     }
     // Final virtual-step hold prevents tunneling. This is discrete simulation
     // rollback (not a claim that a real car can stop instantaneously).
     if(hit){
+      // Watchdog trigger: planner wants to drive (throttle high, gap clear)
+      // but the physical step holds at zero speed. Screenshot case:
+      // AVOIDING, gap 13.6 m, throttle 98%, speed 0 at a junction van.
+      const wantsDrive=c.gear===1&&c.throttle>.25&&Math.abs(s.v)<.35&&
+        (s.gapNow===undefined||s.gapNow>5)&&
+        !['SIGNAL_WAIT','BLOCKED','EMERGENCY','FALLBACK','ARRIVED'].includes(c.state);
+      if(wantsDrive){
+        if(holdSince===null)holdSince=opts.now;
+        if(opts.now-holdSince>=(opts.now<recoveryUntil?.8:2.5)&&opts.now-lastWatchdogSearch>=.4){
+          lastWatchdogSearch=opts.now;
+          const arc=watchdogArc(s,c,age,constrained,alreadyOffPavement);
+          if(arc){
+            recoveryDir=arc.dir;recoverySteer=arc.steer;recoveryUntil=opts.now+3;
+            holdSince=null;
+            const cmd={...limited,gear:arc.dir,throttle:.5,brake:0,steer:arc.steer,horn:false};
+            step(s,cmd,dt);
+            s.roadBoundaryHold=false;s.intersectionBoundaryHold=false;
+            lastThrottle=.5;lastBrake=0;
+            report={status:'recovery',reason:'stuck watchdog creep'};
+            return {command:cmd,...report};
+          }
+        }
+      } else holdSince=null;
       s.v=0;s.steer=proposed.steer;s.gear=0;s.horn=false;s.rpm=800;
-      s.roadBoundaryHold=hit.reason==='pavement footprint';s.intersectionBoundaryHold=false;
+      s.roadBoundaryHold=hit.reason==='pavement footprint';
+      s.intersectionBoundaryHold=hit.reason==='intersection admission';
       lastThrottle=0;lastBrake=1;report={status:'hold',reason:hit.reason,id:hit.id};
       return {command:stop(limited),...report};
     }
-    step(s,limited,dt);
-    return {command:limited,...report};
+    if(Math.abs(s.v)>.35||c.gear!==1||c.throttle<=.25)holdSince=null;
+    step(s,effective,dt);
+    if(opts.now<recoveryUntil&&effective!==limited)
+      report={status:'recovery',reason:'stuck watchdog creep'};
+    return {command:effective,...report};
   }
   return {observe,reset,limitCommand,advance,getState:()=>({...report,observedPoints:observation?.points.length??0,observationTime:observation?.time??null,lastTime})};
 }

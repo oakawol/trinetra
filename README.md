@@ -2,7 +2,12 @@
 
 A self driving car demo set in Indian traffic. It is a simulation and engineering showcase, not real self driving.
 
-Live: https://oakawol.online/trinetra/
+## Live versions
+
+- Main: https://oakawol.online/trinetra/
+- V1: https://oakawol.online/trinetra/v1/
+
+This repository contains the clean main live source. The V1 build and presentation files are not included in the repository tree.
 
 ## Pages
 

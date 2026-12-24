@@ -40,8 +40,8 @@ export const PROFILES = {
   building: { cat: 'static',  horn: 'never',     margin: 1.0, passSpeed: 5,   weight: 6,  label: 'building' },
   obstacle: { cat: 'static',  horn: 'never',     margin: 0.9, passSpeed: 4.5, weight: 4,  label: 'obstacle' },
   person:   { cat: 'vru',     horn: 'deadlock',  margin: 2.1, passSpeed: 2.8, weight: 34, label: 'pedestrian', deadlockAfter: 3.5 },
-  cow:      { cat: 'animal',  horn: 'deadlock',  margin: 2.3, passSpeed: 3.5, weight: 32, label: 'cow', deadlockAfter: 5 },
-  dog:      { cat: 'animal',  horn: 'deadlock',  margin: 2.0, passSpeed: 3.0, weight: 30, label: 'dog', deadlockAfter: 5 },
+  cow:      { cat: 'animal',  horn: 'deadlock',  margin: 2.6, passSpeed: 3.0, weight: 40, label: 'cow', deadlockAfter: 4 },
+  dog:      { cat: 'animal',  horn: 'deadlock',  margin: 2.3, passSpeed: 2.6, weight: 38, label: 'dog', deadlockAfter: 4 },
   bike:     { cat: 'vehicle', horn: 'selective', margin: 1.65, passSpeed: 5,  weight: 14, label: 'bike' },
   auto:     { cat: 'vehicle', horn: 'selective', margin: 1.35, passSpeed: 6,  weight: 9,  label: 'auto' },
   car:      { cat: 'vehicle', horn: 'selective', margin: 1.35, passSpeed: 6.5, weight: 9, label: 'car' },
@@ -546,15 +546,29 @@ export function think(s, dt) {
         signalInfo = { sig, axis, stopDist, ...ph };
     }
   }
+  // FAILSAFE: never wait at one signal more than 8 seconds. Front already
+  // past the stop line (committed) also proceeds to clear the junction.
+  if (signalInfo && !signalInfo.held && !signalInfo.committed && speed < 0.35 &&
+      (signalInfo.frontDistance===undefined || signalInfo.frontDistance > -0.2) &&
+      (signalInfo.phase === 'red' || signalInfo.admissionHold)) {
+    const k = signalInfo.nodeId+':'+signalInfo.inEdge;
+    if (m.signalWaitKey !== k) { m.signalWaitKey = k; m.signalWaitSince = simTime; }
+    else if (simTime - m.signalWaitSince >= 8) signalInfo = {...signalInfo, committed:true, admissionHold:false};
+  } else { m.signalWaitKey = null; }
   const queuedAtRed = signalInfo && !signalInfo.committed && (signalInfo.phase === 'red'||signalInfo.admissionHold) && speed < 0.35;
   if (queuedAtRed) {
     m.stuck = 0; m.t = 0; m.noProgress = 0;
     for (const e of m.entities.values()) e.blockedTime = 0;
   }
   s._signal = signalInfo; s._signalStopping = false;
+  // Committed = front past the stop line / entered on green. Such a car
+  // must clear the junction, never stop or reverse inside it on red.
+  const clearingJunction = !!(signalInfo && signalInfo.committed &&
+    (signalInfo.frontDistance===undefined || signalInfo.frontDistance < 0.5));
   const signalStopping = signalInfo && !signalInfo.committed && signalInfo.stopDist > -2 &&
+    (signalInfo.frontDistance===undefined || signalInfo.frontDistance > -0.2) &&
     (signalInfo.admissionHold || signalInfo.phase === 'red' ||
-     (signalInfo.phase === 'amber' &&
+     (signalInfo.phase === 'amber' && signalInfo.stopDist > 7 &&
       speed * speed / (2 * Math.max(0.5, signalInfo.stopDist - 5.6)) <= 4.5));
   s._signalStopping = !!signalStopping;
   if (signalStopping && signalInfo.stopDist < 7 && speed < 0.35) {
@@ -578,6 +592,10 @@ export function think(s, dt) {
     (focusProf?.cat==='vehicle' ? focus.motionClass==='temporarily-stopped'||focus.speed>.35
       : (focusProf?.cat==='vru'||focusProf?.cat==='animal') && focus.speed>.35);
   if(legitimateWait){m.noProgress=Math.max(0,m.noProgress-dt);m.stuck=0;m.t=0;}
+  // Physical watchdog recovery (supervisor creep arc) needs time: a
+  // boundary/admission hold at zero speed must not end in STUCK give-up.
+  if(speed<0.35&&(s.roadBoundaryHold||s.intersectionBoundaryHold))
+    m.noProgress=Math.min(m.noProgress,30);
   if (m.noProgress > 45) {
     m.gaveUp = true; s.gapNow = 99;
     return out(0, 1, 0, 'STUCK', 'Cannot reach the destination safely. Stopping here.', 0);
@@ -591,7 +609,12 @@ export function think(s, dt) {
     Math.abs(p.x) < CAR.halfWidth + 0.8);
   if (m.rev > 0) {
     const gap = Math.min(freeDist(allPts, m.revSteer, -1, 8),roadLimit(m.revSteer,-1,8));
-    if (rearDanger || gap < 0.8) {
+    // Cancel a reverse already in progress if the way ahead is clear.
+    const frontOverlapNow = pts.some(p => p.z > 1.2 && p.z < CAR.front + 0.25 &&
+      Math.abs(p.x) < CAR.halfWidth + 0.35);
+    const forwardClearNow = !frontOverlapNow && fwd > 1 && !signalStopping &&
+      Math.min(freeDist(allPts, 0, 1, 12), roadLimit(0, 1, 12)) >= 4;
+    if (rearDanger || gap < 0.8 || forwardClearNow) {
       m.rev = 0; m.revCooldownUntil = m.time + 1.8;
     }
     if (m.rev > 0) {
@@ -604,9 +627,34 @@ export function think(s, dt) {
     }
     m.hold = 2.5;
   }
-  if (s.v < -0.1) return out(0, 0.8, s.steer, 'REVERSING', 'Stopping before driving forward.', -1);
+  if (s.v < -0.1 && m.time >= (m.recoveryLatchUntil ?? -99))
+    return out(0, 0.8, s.steer, 'REVERSING', 'Stopping before driving forward.', -1);
 
   const startReverse = (steer, len, forcedSteer) => {
+    // No reverse when the road ahead is clear. On a straight road with
+    // metres of forward gap, reversing is never the right move: drive
+    // forward instead. Reverse stays for a genuinely blocked front
+    // (overlap / tiny gap), a target behind, or a signal-free box-in.
+    const frontOverlap = pts.some(p => p.z > 1.2 && p.z < CAR.front + 0.25 &&
+      Math.abs(p.x) < CAR.halfWidth + 0.35);
+    // Road limit counts too: at a pavement edge (Central Chowk ring) the
+    // obstacle gap can be huge while every forward arc leaves the road.
+    // Treating that as "clear, drive forward" trapped the car in a
+    // boundary hold forever instead of reversing back onto the route.
+    const forwardGap = Math.min(freeDist(allPts, 0, 1, 12),
+      freeDist(allPts, s.steer || 0, 1, 12),
+      roadLimit(0, 1, 12), roadLimit(s.steer || 0, 1, 12));
+    const signalHold = signalStopping ||
+      (signalInfo && !signalInfo.committed && signalInfo.stopDist < 15 &&
+       (signalInfo.phase === 'red' || signalInfo.admissionHold));
+    if (!frontOverlap && !signalHold && fwd > 1 && forwardGap >= 4) {
+      m.rev = 0; m.stuck = 0; m.t = 0; m.revCooldownUntil = m.time + 3;
+      s.gapNow = forwardGap;
+      const fwdSteer = Math.max(-0.6, Math.min(0.6,
+        Math.atan(CAR.wheelbase * 2 * left / Math.max(4, dist * dist))));
+      return out(0.55, 0, fwdSteer, 'DRIVING',
+        'Path ahead clear — driving forward, no reverse needed', 1);
+    }
     if (rearDanger || m.time < m.revCooldownUntil) {
       // Never reverse toward a living actor or vehicle behind. Hold safely.
       s.gapNow = 0;
@@ -776,6 +824,77 @@ export function think(s, dt) {
     }
   }
 
+  // --- Path recovery: off-pavement or road-edge trap (Central Chowk) ---
+  // If the current pose is already off the drivable footprint, every
+  // candidate road gap is 0 and the normal planner can only hold BLOCKED
+  // forever. Search short forward/reverse arcs for the one whose end pose
+  // is back on pavement (or closest to the route waypoint / road centre)
+  // with real obstacle clearance, then creep along it. Re-evaluated each
+  // tick with hysteresis so the maneuver does not flip-flop.
+  const poseDrivable = !cityRoadGuard ||
+    (s.roadModel && s.strictMedian
+      ? s.roadModel.isDrivablePose(s.x, s.z, s.h, { excludeMedians: true })
+      : isDrivablePose(s.x, s.z, s.h));
+  const roadTrap = (speed < 0.35 && m.noProgress > 4 &&
+    roadLimit(pursuit, 1, 6) < 1.6 && roadLimit(0, 1, 6) < 1.6 &&
+    !(focus && focus.inCorridor && focus.gap < 6)) ||
+    (m.time < (m.recoveryLatchUntil ?? -99) && speed < 1.4 &&
+     (!poseDrivable || roadLimit(0, 1, 6) < 2.5));
+  if (cityRoadGuard && s.route && !signalStopping && !legitimateWait &&
+      (!poseDrivable || s.roadBoundaryHold || roadTrap)) {
+    const nearC = nearestRoadPoint(s.x, s.z);
+    const aim = (target0 && dist < 45) ? target0 : { x: nearC.x, z: nearC.z };
+    let bestRec = null;
+    for (const dir of [1, -1]) {
+      if (dir < 0 && rearDanger) continue;
+      for (const steerC of [-0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45, 0.6]) {
+        const clearArc = arcClearance(allPts, steerC, dir, 3);
+        if (clearArc < 0.12) continue;
+        const k = Math.tan(steerC) / CAR.wheelbase, arc = dir * 3;
+        const lf = Math.abs(k) < 1e-4 ? 0 : (1 - Math.cos(k * arc)) / k;
+        const ff = Math.abs(k) < 1e-4 ? arc : Math.sin(k * arc) / k;
+        const ex = s.x + ff * sh + lf * ch, ez = s.z + ff * ch - lf * sh;
+        const eh = s.h + k * arc;
+        const endDrivable = s.roadModel && s.strictMedian
+          ? s.roadModel.isDrivablePose(ex, ez, eh, { excludeMedians: true })
+          : isDrivablePose(ex, ez, eh);
+        const endNear = nearestRoadPoint(ex, ez);
+        // Intermediate poses must stay drivable too (unless already off
+        // pavement escaping); an end-only check chose arcs whose first
+        // step hit the island and held forever.
+        let invalidSamples = 0;
+        if (poseDrivable) {
+          for (let d = 0.5; d <= 3; d += 0.5) {
+            const a2 = dir * d;
+            const lf2 = Math.abs(k) < 1e-4 ? 0 : (1 - Math.cos(k * a2)) / k;
+            const ff2 = Math.abs(k) < 1e-4 ? a2 : Math.sin(k * a2) / k;
+            const px = s.x + ff2 * sh + lf2 * ch, pz = s.z + ff2 * ch - lf2 * sh;
+            const ok = s.roadModel && s.strictMedian
+              ? s.roadModel.isDrivablePose(px, pz, s.h + k * a2, { excludeMedians: true })
+              : isDrivablePose(px, pz, s.h + k * a2);
+            if (!ok) invalidSamples++;
+          }
+        }
+        let score = Math.hypot(aim.x - ex, aim.z - ez) + endNear.d * 1.5
+          + invalidSamples * 30
+          - Math.min(clearArc, 2) * 2 - (endDrivable ? 25 : 0)
+          - (m.recoveryDir === dir && Math.abs((m.recoverySteer ?? 9) - steerC) < 0.01 ? 3 : 0);
+        if (!bestRec || score < bestRec.score) bestRec = { dir, steer: steerC, score, clearArc };
+      }
+    }
+    if (bestRec) {
+      m.recoveryDir = bestRec.dir; m.recoverySteer = bestRec.steer;
+      m.recoveryLatchUntil = m.time + 3;
+      m.stuck = 0; m.t = 0; m.noProgress = Math.max(0, m.noProgress - dt);
+      m.blockedUntil = -99; m.rev = 0;
+      s.gapNow = Math.max(0, Math.min(12, bestRec.clearArc));
+      const creep = speed < 0.9;
+      return out(creep ? 0.5 : 0, speed > 1.3 ? 0.5 : 0, bestRec.steer,
+        bestRec.dir < 0 ? 'REVERSING' : 'AVOIDING',
+        'Recovering onto the paved route at Central Chowk', bestRec.dir);
+    }
+  } else { m.recoveryDir = null; m.recoverySteer = null; }
+
   // Evaluate every steering candidate, left and right, against ALL nearby
   // actors with class-weighted clearance cost plus soft road bounds.
   const L = Math.max(3, Math.min(8, dist));
@@ -927,7 +1046,7 @@ export function think(s, dt) {
     m.focus = { ref: ovE, id: ovE.id, type: ovE.type };
     gap = 0;
     s.gapNow = 0;
-    if (!passActive && !rearDanger && m.time >= m.revCooldownUntil && speed < 0.5) {
+    if (!clearingJunction && !passActive && !rearDanger && m.time >= m.revCooldownUntil && speed < 0.5) {
       const awaySteer = Math.sign(overlap.x || -1) * 0.35;
       return startReverse(awaySteer, 2.5, awaySteer);
     }
@@ -939,7 +1058,7 @@ export function think(s, dt) {
   }
   s.gapNow = gap;
   const bypassExists = gap > 8 && clear > 0.8;
-  if(legitimateWait&&!bypassExists&&gap<1.6){
+  if(legitimateWait&&!bypassExists&&gap<1.6&&(!clearingJunction||focusProf.cat==='vru'||focusProf.cat==='animal')){
     m.decisionFocusId=focus.id;
     return out(0,1,s.steer,'BLOCKED',`Waiting for ${focusProf.label} to clear the lane`,0);
   }
@@ -982,7 +1101,7 @@ export function think(s, dt) {
   }
   const vehiclePatient=patientBlocker && profileOf(patientBlocker.type).cat==='vehicle';
   const patience = patientBlocker ? (vehiclePatient ? 3 : 14) : 1;
-  const canWait = patientBlocker && !passActive && !vehicleRecovery && !bypassExists && speed < 0.56 &&
+  const canWait = patientBlocker && (!clearingJunction||profileOf(patientBlocker.type).cat==='vru'||profileOf(patientBlocker.type).cat==='animal') && !passActive && !vehicleRecovery && !bypassExists && speed < 0.56 &&
     (gap < 1.6 || m.patientBlockerId === patientBlocker.id);
   if (!canWait) { m.patientBlockerId = null; m.patientSince = null; }
   if (canWait && m.patientBlockerId !== patientBlocker.id) {
@@ -999,9 +1118,31 @@ export function think(s, dt) {
       { bypassExists: false, braking: true });
   }
 
+  // Stuck path recovery: stopped, road-limited (not a real actor queue),
+  // and making no progress toward the waypoint. Replan the route from the
+  // current pose instead of holding BLOCKED at a chowk/junction forever.
+  // Throttled so it cannot thrash; legitimate waits and patient blockers
+  // above already returned, so this never interrupts a real queue.
+  if (cityRoadGuard && s.route && !signalStopping && !legitimateWait &&
+      !passActive && speed < 0.12 && gap < 1.6 && roadLimited &&
+      m.noProgress > 5 && m.time >= (m.replanAt ?? -99)) {
+    m.replanAt = m.time + 6;
+    const alternate = planRoute(s, s.goal, { respectHeading: false });
+    if (alternate && alternate.waypoints.length > 1) {
+      const adjusted = s.adjustLaneRoute?.(alternate) || alternate;
+      s.route = adjusted.waypoints; s.goal = adjusted.destination;
+      m.best = Infinity; m.tBest = Infinity; m.noProgress = 0; m.t = 0;
+      m.stuck = 0; m.progressX = null; m.progressZ = null;
+      m.rev = 0; m.hold = 0; m.blockedUntil = -99;
+      return out(0, 1, s.steer, 'BLOCKED',
+        'Recalculating route — recovering path at junction', 0);
+    }
+  }
+
   m.stuck = speed < 0.3 && gap < 1.6 ? m.stuck + dt : 0;
   if (dist < (m.tBest ?? 1e9) - 1) { m.tBest = dist; m.t = 0; } else m.t += dt;
-  if (!passActive&&(m.stuck > patience || m.t > 14)) {
+  if (m.t > 14 && gap >= 2.5) m.t = 0; // clear road ahead: keep driving, never reverse
+  if (!clearingJunction && !passActive&&(m.stuck > patience || (m.t > 14 && gap < 2.5))) {
     m.dir = Math.abs(roomL - roomR) > 1 ? (roomL > roomR ? 1 : -1) : (left >= 0 ? 1 : -1);
     return startReverse(-m.dir * maxS, 5);
   }
@@ -1142,6 +1283,13 @@ export function think(s, dt) {
         roadLimited&&!focus?null:{ bypassExists: false, braking: true });
     }
   }
+  // Clearing the junction: keep rolling at a steady pace instead of
+  // creeping to a stop mid-junction because of side actors / turn caps.
+  // Real close obstacles already returned above (gap<1.2, overlap).
+  if (clearingJunction && gap > 3 && state !== 'EMERGENCY') {
+    target = Math.max(target, 3.4);
+    if (state === 'SLOWING' || state === 'DRIVING') { state = 'DRIVING'; reason = 'Clearing the junction'; }
+  }
   if (parkedCreep && (state==='DRIVING'||state==='AVOIDING'||state==='SLOWING')) {
     state='AVOIDING'; reason='Creeping past stationary '+profileOf(parkedMargin[0].type).label+' with checked clearance';
     m.decisionFocusId=parkedMargin[0].id ?? null;
@@ -1162,7 +1310,7 @@ export function think(s, dt) {
   let holdBrake = false;
   if(passActive&&gap>2&&!overlap)m.blockedUntil=-99;
   if(vehicleRecovery && m.time-m.vehicleRecoverySince>=.25 && gap>3 && !overlap) m.blockedUntil=-99;
-  if (m.time < m.blockedUntil && state !== 'EMERGENCY') {
+  if (!clearingJunction && m.time < m.blockedUntil && state !== 'EMERGENCY') {
     target = 0; holdBrake = true;
     state = 'BLOCKED';
     m.decisionFocusId = focus?.id ?? null;
@@ -1190,6 +1338,8 @@ export function think(s, dt) {
       m.decisionFocusId = null;
       reason = signalInfo.admissionHold ? 'Waiting for junction admission' : signalInfo.phase === 'red'
         ? 'Red signal — stopping at line' : 'Amber signal — stopping';
+    } else if (clearingJunction && state === 'DRIVING') {
+      reason = 'Clearing the junction';
     } else if (signalInfo.phase === 'amber' && state === 'DRIVING') {
       reason = 'Amber signal — clearing intersection';
     } else if (signalInfo.phase === 'green' && state === 'DRIVING') {
@@ -1381,7 +1531,10 @@ export function step(s, c, dt) {
   // Last-resort virtual pavement constraint when physics encounters the
   // boundary before the next planner tick. No teleportation/snap-to-road.
   if((s.roadConstrained===true||s.mem?.cityRoadGuard===true)&&
-     !isDrivablePose(nx,nz,nh)){
+     !isDrivablePose(nx,nz,nh)&&isDrivablePose(s.x,s.z,s.h)){
+    // Hold only when leaving pavement from a valid pose. If the pose is
+    // already off pavement (chowk edge), holding every step traps the car
+    // forever; allow the brain's low-speed recovery creep back on.
     s.v=0;s.roadBoundaryHold=true;return;
   }
   s.roadBoundaryHold=false;s.h=nh;s.x=nx;s.z=nz;

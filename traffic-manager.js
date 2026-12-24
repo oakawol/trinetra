@@ -59,7 +59,7 @@ export function createTrafficManager({graph=GRAPH,seed=42,target=TRAFFIC_LIMITS.
  function setAuthority(controller){if(controller===authority)return;authority=controller||null;controlledNodes=new Map((authority?.registry||[]).filter(j=>j.signal).map(j=>[j.id,j]));}
  setAuthority(intersectionController);
  const controlledApproach=(node,edge)=>controlledNodes.get(node)?.approaches.find(p=>p.edge===edge);
- const reservationFor=node=>typeof authority?.reservationFor==='function'?authority.reservationFor(node):authority?.snapshot?.(node)?.reservation??null;
+ const reservationFor=(node,id)=>typeof authority?.reservationFor==='function'?authority.reservationFor(node,id):authority?.snapshot?.(node)?.reservation??null;
  function cancelControlled(a){if(a.controlledNode!=null)authority?.cancelReservation?.(a.controlledNode,a.id);a.controlledNode=null;a.reservedNode=null;}
  for(const n of graph.nodes){const sig=signals.find(s=>Math.hypot(s.x-n.x,s.z-n.z)<.2);if(sig)bySignal.set(n.id,sig);}
  function removeActor(a){const i=actors.indexOf(a);if(i<0)return;if(a.controlledNode!=null)cancelControlled(a);actors.splice(i,1);roadside.remove(a);for(const [node,id] of reservations)if(id===a.id)reservations.delete(node);}
@@ -72,7 +72,7 @@ export function createTrafficManager({graph=GRAPH,seed=42,target=TRAFFIC_LIMITS.
  function fraction(n,fallback){return finite(n)?clamp(n>1?n/100:n,0,1):fallback;}
  function configuredProfile(base){
    const agg=config.aggression-.45,pat=config.patience-.5,comp=config.compliance-.5,ov=config.overtaking-.5;
-   return Object.freeze({...base,aggression:clamp(base.aggression+agg*.45,0,1),desired:clamp(base.desired*(1+agg*.18),1,base.physical.maxSpeed),headway:clamp(base.headway*(1+pat*.28-agg*.13),.9,3),patience:base.patience*(1+pat*.8),patienceTrait:clamp(base.patienceTrait+pat*.5,0,1),overtakingPreference:clamp(base.overtakingPreference+ov*.65,0,1),ruleCompliance:clamp(base.ruleCompliance+comp*.5,0,1),indicatorUsage:clamp(base.indicatorUsage+comp*.35,0,1),laneDiscipline:clamp(base.laneDiscipline+(config.laneDiscipline-.8)*.65,0,1),reactionTime:clamp(.72+(base.reactionTime-.72)*(.5+config.reactionVariability),.35,1.4)});
+   return Object.freeze({...base,aggression:clamp(base.aggression+agg*.45,0,1),desired:clamp(base.desired*(1+agg*.18),1,base.physical.maxSpeed),headway:clamp(base.headway*.82*(1+pat*.28-agg*.13),.75,3),accel:clamp(base.accel*1.4,.4,base.physical.maxAcceleration),jerk:clamp(base.jerk*1.35,.5,base.physical.maxJerk),minGap:clamp(base.minGap*.68,1,3),patience:base.patience*(1+pat*.8),patienceTrait:clamp(base.patienceTrait+pat*.5,0,1),overtakingPreference:clamp(base.overtakingPreference+ov*.65,0,1),ruleCompliance:clamp(base.ruleCompliance+comp*.5,0,1),indicatorUsage:clamp(base.indicatorUsage+comp*.35,0,1),laneDiscipline:clamp(base.laneDiscipline+(config.laneDiscipline-.8)*.65,0,1),reactionTime:clamp(.72+(base.reactionTime-.72)*(.5+config.reactionVariability),.35,1.4)});
  }
  function setConfig(prefs={}){if(finite(prefs.target))setTarget(prefs.target);if(finite(prefs.cellSize))config.cellSize=clamp(prefs.cellSize,12,32);for(const key of ['spawnDistance','retireDistance'])if(finite(prefs[key]))config[key]=clamp(prefs[key],80,500);if(finite(prefs.motorcyclePct))config.motorcyclePct=clamp(prefs.motorcyclePct,0,100);for(const k of ['aggression','laneDiscipline','violationFrequency','patience','compliance','overtaking','reactionVariability','roadsideStopping','hornFrequency','filtering'])config[k]=fraction(prefs[k],config[k]);horn.setFrequency(config.hornFrequency);for(const a of actors){a.driver=configuredProfile(a.baseDriver);a.memory.reactionTime=a.driver.reactionTime;}return{...config,target:goal};}
  function modelType(){
@@ -171,7 +171,7 @@ export function createTrafficManager({graph=GRAPH,seed=42,target=TRAFFIC_LIMITS.
  }
  function safeSpeed(a,hash,ego,sceneTime,signalsOn,dt){
   const d=a.driver,s=Math.sin(a.h),c=Math.cos(a.h),extent=a.r+a.len;let desired=Math.min(d.desired*(.9+.2*config.aggression),(graph.edges[a.edge].speed||8)*(d.riskDraw<config.violationFrequency*(1-d.ruleCompliance)?1.08:1)),boundary=Infinity,reason='cruise',leaderAhead=false,immediateLead=null;
-  if(a.phase==='turn')desired=Math.min(desired,living(a.type)?1.5:4.0);
+  if(a.phase==='turn')desired=Math.min(desired,living(a.type)?1.5:7.2);
   const neighbors=hash.query(a.x,a.z,Math.min(34,12+a.speed*2.1));
   const perception=perceiveNpc(a,a.phase==='turn'?neighbors.filter(b=>!b.track):neighbors);
   for(const b of neighbors){
@@ -202,7 +202,7 @@ export function createTrafficManager({graph=GRAPH,seed=42,target=TRAFFIC_LIMITS.
     // Choose an actual, supported outgoing movement while approaching;
     // no U-turn at controlled intersections unless the registry explicitly supports it.
     if(!a.next&&stopline<Math.max(30,a.speed*3))a.next=pickEdge(a,true);
-    const existing=reservationFor(node),held=existing?.actorId===String(a.id),committed=held&&(existing.entered||a.progress+extent>markedLine+.001&&a.controlledNode===node);
+    const existing=reservationFor(node,a.id),held=existing?.actorId===String(a.id),committed=held&&(existing.entered||a.progress+extent>markedLine+.001&&a.controlledNode===node);
     if(a.controlledNode===node&&!held){a.controlledNode=null;a.reservedNode=null;}
     if(held&&!committed&&leaderAhead){cancelControlled(a);}
     const phase=a.next?authority.phaseForApproach(node,a.edge,a.next.edge):authority.phaseForApproach(node,a.edge);
@@ -249,7 +249,7 @@ export function createTrafficManager({graph=GRAPH,seed=42,target=TRAFFIC_LIMITS.
   if(authority&&intersectionUpdate)authority.update({simTime:simClock,actors:[...actors,...blockers],ego,activeCrossings});
   for(const a of actors){
    a.prevX=a.x;a.prevZ=a.z;a.prevH=a.h;
-   if(a.controlledNode!=null&&reservationFor(a.controlledNode)?.actorId!==String(a.id)){a.controlledNode=null;a.reservedNode=null;}
+   if(a.controlledNode!=null&&reservationFor(a.controlledNode,a.id)?.actorId!==String(a.id)){a.controlledNode=null;a.reservedNode=null;}
    if(a.controlledNode==null&&a.reservedNode===a.track.to&&a.phase==='road'&&a.speed<.05&&ticks-(a.reservedAt??ticks)>120){if(reservations.get(a.reservedNode)===a.id)reservations.delete(a.reservedNode);a.reservedNode=null;}
    if(a.controlledNode==null&&a.reservedNode!==null&&a.phase==='road'&&a.track.from===a.reservedNode&&a.track.to!==a.reservedNode&&a.progress>a.track.start+a.len+a.r+2){if(reservations.get(a.reservedNode)===a.id)reservations.delete(a.reservedNode);a.reservedNode=null;}
    let {desired,boundary,reason,immediateLead,perception}=safeSpeed(a,hash,ego,sceneTime,signalsOn,dt),driver=a.driver;
