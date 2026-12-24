@@ -146,14 +146,15 @@ import {crossingDistanceAhead} from './pedestrian-crossing-constraint.js';
 import {createPedestrianVisuals} from './pedestrian-visuals.js';
 import {normalizePedestrianPrefs,PEDESTRIAN_PRESETS} from './pedestrian-settings.js';
 import {pedestrianDebugSnapshot} from './pedestrian-debug.js';
-import {TrafficVisualPool,visualTier} from './traffic-visual-pool.js';
+import {TrafficVisualPool,visualTier} from './traffic-visual-pool.js?v=crew2';
 import {ambientSites} from './traffic-population.js';
 import {normalizeNpcPrefs,NPC_PRESETS} from './npc-settings.js';
 import {npcDebugSnapshot} from './npc-debug.js';
 import {buildRoadsideMarkers} from './roadside-markers.js';
 import {createNpcHornAudio} from './npc-horn.js';
 import {KTX2Loader} from './phase02-assets/three-r160-support/examples/jsm/loaders/KTX2Loader.js';
-import {createIndianTrafficFactory} from './indian-traffic-models.js';
+import {createTrafficCrew} from './traffic-crew.js';
+import {createIndianTrafficFactory} from './indian-traffic-models.js?v=crew2';
 import {createAutomotiveAssetManager} from './vehicle-asset-loader.js';
 import {createVehicleEffects,animateRegisteredVehicle} from './vehicle-lighting.js';
 import {vehicleDimensionsFor,registryById,selectVehicle,selectVehicleLod} from './vehicle-registry.js';
@@ -459,7 +460,7 @@ const autonomySupervisor=createAutonomySupervisor({step,isDrivablePose:(x,z,h)=>
 function resetAutonomy(){autonomySupervisor.reset();autonomyVoice.reset();autonomyPanel?.reset();comfortMetrics.reset();appliedCmd=null;guardReport=null;routePlanDistance=null;routePlanRef=null;routeProgressModel=null;routeProgressSample=null;}
 function applySimulationPause(value){simulationPaused=!!value;singleStepRequested=false;$('pauseSimulation').textContent=simulationPaused?'Resume simulation':'Pause simulation';$('pauseSimulation').setAttribute('aria-pressed',String(simulationPaused));$('stepSimulation').disabled=!simulationPaused||!debugOn;if(simulationPaused){autonomyVoice.reset();suspendAudio();}else if(ac&&ac.state==='suspended'&&!document.hidden)void ac.resume().catch(()=>{});}
 const violationDetector=createRedLightDetector({maxEvents:100});let ctrlTick=-Infinity;
-function resetIntersectionAuthority(){intersectionController=createIntersectionController({graph:GRAPH,signals:SIGNALS,crossings:allCrossings,mode:signalFailed?'failure':'adaptive'});ctrlTick=-Infinity;violationDetector.reset();}
+function resetIntersectionAuthority(){intersectionController=createIntersectionController({graph:GRAPH,signals:SIGNALS,crossings:allCrossings,timing:{minGreen:6,maxGreen:9,amber:2,allRed:1,walk:3,maxWait:10},mode:signalFailed?'failure':'adaptive'});ctrlTick=-Infinity;violationDetector.reset();}
 function syncIntersectionAuthority(){if(!intersectionController||!s)return;if(signalTime()-ctrlTick<.049)return;ctrlTick=signalTime();const actors=worldActors(),ego=egoSignalCapsule(s,CAR);intersectionController.update({simTime:signalTime(),actors,ego,activeCrossings:activeCrossings(pedestrians)});violationDetector.update({actors:[...actors,ego],registry:intersectionController.registry,simTime:signalTime(),getPhase:(nodeId,inEdge,outEdge)=>intersectionController.phaseForApproach(nodeId,inEdge,outEdge),isCommitted:(nodeId,inEdge,actor)=>{const r=intersectionController.reservationFor(nodeId);return !!(r?.actorId===String(actor.id)&&r.entered);},signalsOn:true});}
 function visibleSignalPhase(sig,pose=s){return intersectionController?signalForHeading(intersectionController,sig,pose):null;}
 function selectCCTVJunction(id){const entry=signalRegistry.find(j=>j.id===id);if(entry?.signal)cctv?.select(String(entry.signal.id));}
@@ -523,6 +524,7 @@ function detachActor(o){const g=o?.g;if(!g)return;const mixer=g.userData.mixer;i
 const clear=()=>{opening?.clear();urbanActive=false;urbanPaused=false;for(const o of [...obstacles])detachActor(o);trafficManager?.reset(activeSeed);pedestrians=[];ambientStatic=[];pedSerial=0;pedestrianNetwork=null;visualT=pedT=spawnT=0;mixers.length=0;meshes=[];obstacles=[]};
 // ---------- Real 3D models (CC0, optimised GLB in ./models) ----------
 const ASSETS={},mixers=[];
+const crew=createTrafficCrew(THREE);
 const automotiveFallback=createIndianTrafficFactory(THREE,ENTITY_DIMS),vehicleEffects=createVehicleEffects(THREE);
 const automotiveLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let ktxLoader=null;
 try{ktxLoader=new KTX2Loader().setTranscoderPath('./phase02-assets/three-r160-support/examples/jsm/libs/basis/').detectSupport(ren);automotiveLoader.setKTX2Loader(ktxLoader)}catch(error){console.warn('Compressed automotive texture support unavailable; using local fallback',error)}
@@ -773,14 +775,16 @@ function mountOccupants(group,type,isEgo=false,roofY=1.45,assetFile=''){
 }
 function spawn(type,x,z,vx=0,vz=0,bl=null,opts={}){const g=new THREE.Group();
 const personHandle=type==='person'&&opts.actor?peopleVisuals.create(opts.actor,opts.lod):null;
-const identity=opts.identity||'scenario:'+type+':'+x+':'+z,canonical=ENTITY_DIMS[type],variant=opts.registryId||opts.variant||({car:'hatchback',auto:'auto',bike:'motorcycle',truck:'truck'})[type];const footprint=opts.footprint&&Number.isFinite(opts.footprint.r)?opts.footprint:canonical;const lod=opts.lod==='high'?'near':opts.lod==='medium'?'mid':opts.lod==='low'||opts.lod==='far'?opts.lod:'near';
-let instance=useAutomotive(type)?automotive.instantiate(type,{id:identity,variant,lod,footprint,commercial:type==='truck'||type==='auto',electric:opts.variant==='e-rickshaw',occupants:!(type==='auto'&&lod==='near')}):null;let occupant=instance?attachVerifiedOccupant(instance):null;if(instance&&type==='auto'&&lod==='near'&&instance.model.userData.actualGeometry==='procedural'&&!occupant)instance=automotive.instantiate(type,{id:identity,variant,lod,footprint,commercial:true,electric:opts.variant==='e-rickshaw',occupants:true});
+const identity=opts.identity||'scenario:'+type+':'+x+':'+z,canonical=ENTITY_DIMS[type],variant=opts.registryId||opts.variant||({car:'hatchback',auto:'auto',bike:'motorcycle',truck:'truck'})[type];const footprint=opts.footprint&&Number.isFinite(opts.footprint.r)?opts.footprint:canonical;const lod=opts.lod==='high'?'near':(opts.lod==='medium'||opts.lod==='mid')?'mid':opts.lod==='low'||opts.lod==='far'?opts.lod:'near';
+let instance=useAutomotive(type)?automotive.instantiate(type,{id:identity,variant,lod,footprint,commercial:type==='truck'||type==='auto',electric:opts.variant==='e-rickshaw',occupants:type!=='bike'&&opts.actor?.category!=='parked'&&!(type==='auto'&&lod==='near')}):null;const parked=opts.actor?.category==='parked';
+let occupant=instance&&!parked?(attachVerifiedOccupant(instance)||crew.attach(instance)):null;
+if(instance&&!parked&&type==='auto'&&lod==='near'&&instance.model.userData.actualGeometry==='procedural'&&!occupant)instance=automotive.instantiate(type,{id:identity,variant,lod,footprint,commercial:true,electric:opts.variant==='e-rickshaw',occupants:true});
 
 const variants=ASSETS[type];
 const sampled=variants&&variants.length?variants[Math.floor(Math.random()*variants.length)]:null;
 // Detailed variants are preferred for the opening scene, but bound their
 // concurrent draw calls. Keep the lighter original for dense traffic.
-const detail=variants?.find(a=>a.file.endsWith('.runtime.glb'));
+const detail=!instance&&!personHandle&&variants?.find(a=>a.file.endsWith('.runtime.glb'));
 const detailCount=detail?obstacles.reduce((n,o)=>n+(o.detailModel&&o.type===type?1:0),0):0;
 const asset=opts.lod==='low'?null:opts.lod==='medium'?variants?.[0]:detail?(detailCount<4?detail:variants[0]):sampled;
 if(personHandle){g.add(personHandle.group);g.userData.shared=true;g.userData.peopleHandle=personHandle;}
@@ -803,7 +807,7 @@ else if(asset){
   g.traverse(o=>{if(/wheel|tyre|tire/i.test(o.name||'')&&
     !g.userData.wheels.includes(o.parent))g.userData.wheels.push(o)});
 }else{models[type](g);g.traverse(o=>{if(o.isMesh)o.castShadow=true})}
-if(!instance&&opts.lod!=='low'&&['car','auto','truck','bike'].includes(type)){
+if(!instance&&!parked&&['car','auto','truck','bike'].includes(type)){
   const fp=g.children[0]&&g.children[0].userData.footprint;
   mountOccupants(g,type,false,fp?fp.h:1.45,asset?.file||'');
 }
@@ -823,8 +827,8 @@ function localBuildings(radius){
 }
 const staticActors=()=>obstacles.filter(o=>!isManaged(o)).concat(opening?.actors()||[]);
 const worldActors=()=>urbanActive?[...staticActors(),...trafficManager.actors,...pedestrians,...ambientStatic]:staticActors();
-function mountManaged(o,lod){if(o.g)return;if(!o.managedPedestrian&&!o.managedStatic)o.managedTraffic=true;const identity=activeSeed+':'+o.id,def=useAutomotive(o.type)?registryById(o.registryId)||selectVehicle(o.type,identity,o.variant):null;const ready=def&&automotive.isReady(def,lod);const personReady=o.type==='person'&&peopleVisuals.ready(o,lod);const key=def?`${identity}:${def.id}:${lod}:${ready?'loaded':'fallback'}`:o.type==='person'?'people:'+peopleVisuals.key(o,lod)+':'+(personReady?'ready':'legacy'):o.type+':'+lod;let handle=visualPool.take(key);if(handle?.g?.userData.peopleHandle&&!peopleVisuals.reset(handle.g.userData.peopleHandle,o)){disposeVisual(handle);handle=null;}if(handle){Object.assign(o,handle);scene.add(o.g);meshes.push(o.g);obstacles.push(o);if(o.g.userData.mixer)mixers.push(o.g.userData.mixer);}else{const visual=spawn(o.type,o.x,o.z,o.vx,o.vz,null,{h:o.h,lod,identity,registryId:def?.id,variant:o.variant,footprint:o,actor:o});const idx=obstacles.indexOf(visual);Object.assign(o,visualHandle(visual));obstacles[idx]=o;}o.poolKey=key;o.visualLod=lod;syncActorPose(o);}
-function syncManagedVisuals(){const radius=urbanPrefs.distance,scale=qLevel>=3?.7:qLevel>=1?.85:1;const all=[...trafficManager.actors,...pedestrians,...ambientStatic];const remote=cctvActive?cctv?.getState().selected:null,remoteVehicles=remote?chooseVisible([...trafficManager.actors,...ambientStatic],remote,{radius:70,limit:24}):[],remotePeople=remote?chooseVisible(pedestrians,remote,{radius:55,limit:12}):[];const localVehicles=chooseVisible([...trafficManager.actors,...ambientStatic],s,{radius,limit:200-remoteVehicles.length}),localPeople=chooseVisible(pedestrians,s,{radius:pedPrefs.renderDistance,limit:100-remotePeople.length});const wanted=[...new Set([...localVehicles,...localPeople,...remoteVehicles,...remotePeople])].sort((a,b)=>Math.min(Math.hypot(a.x-s.x,a.z-s.z),remote?Math.hypot(a.x-remote.x,a.z-remote.z)+40:Infinity)-Math.min(Math.hypot(b.x-s.x,b.z-s.z),remote?Math.hypot(b.x-remote.x,b.z-remote.z)+40:Infinity));const keep=new Set(wanted),live=new Set(all);for(const o of [...obstacles])if(isManaged(o)&&(!live.has(o)||!keep.has(o)))detachActor(o);let newMounts=0;for(const o of wanted){const d=Math.hypot(o.x-s.x,o.z-s.z),tier=useAutomotive(o.type)?selectVehicleLod(d/scale,o.visualLod):visualTier(d,o.visualLod,scale);const inst=o.g?.userData.autoInstance;const loadedSwap=(inst&&!inst.model.userData.assetReady&&d>60&&(tier==='near'||tier==='mid')&&automotive.isReady(inst.definition,tier))||(o.type==='person'&&o.g&&!o.g.userData.peopleHandle&&peopleVisuals.ready(o,tier)&&d>45);if(o.g&&(tier!==o.visualLod||loadedSwap)&&newMounts<2){detachActor(o);mountManaged(o,tier);newMounts++;}else if(!o.g&&newMounts<4){mountManaged(o,tier);newMounts++;}}}
+function mountManaged(o,lod){if(o.g)return;if(!o.managedPedestrian&&!o.managedStatic)o.managedTraffic=true;const identity=activeSeed+':'+o.id,def=useAutomotive(o.type)?registryById(o.registryId)||selectVehicle(o.type,identity,o.variant):null;const ready=def&&(lod==='near'||lod==='mid')&&automotive.isReady(def,lod);const personReady=o.type==='person'&&peopleVisuals.ready(o,lod);const key=def?`${identity}:${def.id}:${lod}:${ready?'loaded':'fallback'}`:o.type==='person'?'people:'+peopleVisuals.key(o,lod)+':'+(personReady?'ready':'legacy'):o.type+':'+lod;let handle=visualPool.take(key);if(handle?.g?.userData.peopleHandle&&!peopleVisuals.reset(handle.g.userData.peopleHandle,o)){disposeVisual(handle);handle=null;}if(handle){Object.assign(o,handle);scene.add(o.g);meshes.push(o.g);obstacles.push(o);if(o.g.userData.mixer)mixers.push(o.g.userData.mixer);}else{const visual=spawn(o.type,o.x,o.z,o.vx,o.vz,null,{h:o.h,lod,identity,registryId:def?.id,variant:o.variant,footprint:o,actor:o});const idx=obstacles.indexOf(visual);Object.assign(o,visualHandle(visual));obstacles[idx]=o;}o.poolKey=key;o.visualLod=lod;syncActorPose(o);}
+function syncManagedVisuals(){const radius=urbanPrefs.distance,scale=qLevel>=3?.7:qLevel>=1?.85:1;const all=[...trafficManager.actors,...pedestrians,...ambientStatic];const remote=cctvActive?cctv?.getState().selected:null,remoteVehicles=remote?chooseVisible([...trafficManager.actors,...ambientStatic],remote,{radius:70,limit:24}):[],remotePeople=remote?chooseVisible(pedestrians,remote,{radius:55,limit:12}):[];const localVehicles=chooseVisible([...trafficManager.actors,...ambientStatic],s,{radius,limit:200-remoteVehicles.length}),localPeople=chooseVisible(pedestrians,s,{radius:pedPrefs.renderDistance,limit:100-remotePeople.length});const wanted=[...new Set([...localVehicles,...localPeople,...remoteVehicles,...remotePeople])].sort((a,b)=>Math.min(Math.hypot(a.x-s.x,a.z-s.z),remote?Math.hypot(a.x-remote.x,a.z-remote.z)+40:Infinity)-Math.min(Math.hypot(b.x-s.x,b.z-s.z),remote?Math.hypot(b.x-remote.x,b.z-remote.z)+40:Infinity));const keep=new Set(wanted),live=new Set(all);for(const o of [...obstacles])if(isManaged(o)&&(!live.has(o)||!keep.has(o)))detachActor(o);let newMounts=0;for(const o of wanted){const d=Math.hypot(o.x-s.x,o.z-s.z),tier=useAutomotive(o.type)?selectVehicleLod(d/scale,o.visualLod):visualTier(d,o.visualLod,scale);const inst=o.g?.userData.autoInstance;const loadedSwap=o.g?.userData?.attemptedReadySwap!==true&&((inst&&!inst.model.userData.assetReady&&(tier==='near'||tier==='mid')&&automotive.isReady(inst.definition,tier))||(o.type==='person'&&o.g&&!o.g.userData.peopleHandle&&peopleVisuals.ready(o,tier)));if(o.g&&(tier!==o.visualLod||loadedSwap)&&newMounts<2){detachActor(o);mountManaged(o,tier);if(loadedSwap&&o.g)o.g.userData.attemptedReadySwap=true;newMounts++;}else if(!o.g&&newMounts<4){mountManaged(o,tier);newMounts++;}}}
 function syncActorPose(o){if(o.g){o.g.position.set(o.x,0,o.z);o.g.rotation.y=o.h||0;}}
 function syncStaticPopulation(){const current=ambientStatic;if(current.filter(o=>o.category==='parked').length===urbanPrefs.parked&&current.filter(o=>o.category==='animal').length===urbanPrefs.animals)return;const proposed=ambientSites({graph:GRAPH,dimensions:ENTITY_DIMS,seed:activeSeed+71,parked:urbanPrefs.parked,animals:urbanPrefs.animals,ego:s,occupied:[...staticActors(),...trafficManager.actors,...pedestrians]});for(const category of ['parked','animal']){const target=category==='parked'?urbanPrefs.parked:urbanPrefs.animals;let existing=current.filter(o=>o.category===category);if(existing.length>target){const removable=existing.filter(o=>Math.hypot(o.x-s.x,o.z-s.z)>urbanPrefs.distance+18).slice(0,existing.length-target);for(const o of removable){detachActor(o);current.splice(current.indexOf(o),1)}}else if(existing.length<target){const candidates=proposed.filter(o=>o.category===category&&Math.hypot(o.x-s.x,o.z-s.z)>80&&!current.some(c=>c.id===o.id||Math.hypot(c.x-o.x,c.z-o.z)<c.r+c.len+o.r+o.len+1));for(const o of candidates.slice(0,target-existing.length))current.push(o);}}}
 function resetUrban(seed=urbanPrefs.seed){for(const o of [...obstacles])if(isManaged(o))detachActor(o);activeSeed=seed;urbanActive=true;urbanPaused=false;resetIntersectionAuthority();autonomySupervisor.reset();s.sensorRandom=createScanRandom(seed+71);trafficManager=createTrafficManager({graph:GRAPH,seed,target:densityTarget(urbanPrefs),signals:SIGNALS,breakers:SPEED_BREAKERS,intersectionController,resolveVehicle:(type,variant,id)=>vehicleDimensionsFor(type,variant,seed+':'+id,ENTITY_DIMS)});trafficManager.setConfig({...npcPrefs,spawnDistance:Math.max(155,urbanPrefs.distance+18),retireDistance:Math.max(155,urbanPrefs.distance+18)});pedestrianNetwork=createPedestrianNetwork({graph:GRAPH,signals:SIGNALS,seed:seed+31,target:urbanPrefs.pedestrians});pedestrianNetwork.setConfig(pedPrefs);pedestrians=[];pedSerial=0;for(let i=0;i<Math.ceil(urbanPrefs.pedestrians/6)+2;i++){const candidates=pedestrianNetwork.spawnCandidates(s,[...staticActors(),...pedestrians],{initial:true});for(const o of candidates){o.id='ped-'+(++pedSerial);o.managedPedestrian=true;pedestrians.push(o)}if(pedestrians.length>=urbanPrefs.pedestrians||!candidates.length)break}ambientStatic=ambientSites({graph:GRAPH,dimensions:ENTITY_DIMS,seed:seed+71,parked:urbanPrefs.parked,animals:urbanPrefs.animals,ego:s,occupied:[...staticActors(),...pedestrians]});trafficManager.prime({ego:s,opening:Math.abs(s.x+280)<5&&Math.abs(s.z+160)<6,blockers:[...staticActors(),...pedestrians,...ambientStatic],intersectionController});for(const a of trafficManager.actors)a.managedTraffic=true;s.mem=null;resetDecisionFrame();visualT=0;syncManagedVisuals();refreshUrbanUI();applyNpcPrefs();}
@@ -1492,7 +1496,11 @@ function setupOpening(){
  const walk=clip&&walker.clipAction(clip);
  const person=new THREE.Group();person.add(body);
  const truck=fitModel(SkeletonUtils.clone(ASSETS.truck[0].scene),'truck');
- let truckTime=0,armed=false,hit=null,lorry=null,axis=null,barriers=[],retry=0;
+ for(const [m,x,y,z] of [[truck,-.44,.96,2.13],[unit,-.44,.84,1.05]]){
+   const driver=crew.attach({definition:{category:'truck',id:'scene'},model:{userData:{actualGeometry:'imported'}},appearance:{modelSeed:3},lod:'near'}).group;
+   driver.position.set(x,y,z);m.add(driver);
+ }
+ let truckTime=0,armed=false,hit=null,lorry=null,axis=null,barriers=[],retry=0,blockedSeconds=0;
  function placeResponse(distance,speed){
    const p=aheadPoint(axis,distance);
    if(!responder)responder={id:98000002,type:'truck',r:1.12,len:1.6,h:heading+Math.PI};
@@ -1535,7 +1543,7 @@ function setupOpening(){
  if(stage==='arrived'){stopSound();status('Ambulance arrived','Unit 01 on scene · Call ended')}
  }});
  function clearScene(){
-   sos.reset();stopSound();armed=false;barriers=[];retry=0;axis=null;truck.visible=false;lorry=null;walk?.stop();actor=responder=null;card.hidden=true;person.visible=unit.visible=false;
+   sos.reset();stopSound();armed=false;barriers=[];retry=0;blockedSeconds=0;axis=null;truck.visible=false;lorry=null;walk?.stop();actor=responder=null;card.hidden=true;person.visible=unit.visible=false;
    window.TrinetraNarrator?.cancelScope('driveSOS')
  }
  function start(){clearScene();armed=true}
@@ -1554,12 +1562,12 @@ function setupOpening(){
    hit={...aheadPoint(axis,0,1.22),h:heading};
    const block=(d,len,r,id)=>({...aheadPoint(axis,d),id,type:'cone',len,r,h:heading,vx:0,vz:0});
    // Hold incoming traffic upstream while the existing queue clears.
-   barriers=[block(40,0,1.65,'rescue-entry')];
+   barriers=[];
    if(Math.abs(s.v)>.35||obs.stopDist>21)return;
    const corridor=Array.from({length:6},(_,i)=>block(-30+i*12,6,1.59,'rescue-zone-'+i));
    const ego=egoSignalCapsule(s,CAR);
    if([ego,...worldActors()].some(o=>Math.abs(o.x-c.x)<48&&Math.abs(o.z-c.z)<48&&corridor.some(k=>trafficClearance(k,o)<.32)))return;
-   barriers.push(...corridor);
+   barriers.push(block(40,0,1.65,'rescue-entry'),...corridor);
    armed=false;elapsed=0;stage='walk';
    actor={...hit,type:'person',id:98000001,h:heading+Math.PI/2,r:.4,vx:0,vz:0};
    body.rotation.x=0;body.position.set(0,0,0);walk?.reset().play();
@@ -1588,12 +1596,12 @@ function setupOpening(){
      const d=truck.visible?3.5-10*truckTime:
        stage==='dispatching'?1.8+23*(1-u)**2:1.8-34*u*u*(1.5-.5*u);
      if(blockedAt(d,truck.visible?3.6:2.8,truck.visible?1.35:1.16)){
-       const waiting=truck.visible?lorry:responder;
+       blockedSeconds+=dt;if(blockedSeconds>=8){clearScene();return;} const waiting=truck.visible?lorry:responder;
        if(waiting)waiting.vx=waiting.vz=0;
        if(stage==='dispatching')status('Ambulance waiting','Waiting for traffic to clear');
        return;
      }
-     if(stage==='dispatching'&&title.textContent==='Ambulance waiting')status('Ambulance en route','Unit 01 assigned');
+     blockedSeconds=0;if(stage==='dispatching'&&title.textContent==='Ambulance waiting')status('Ambulance en route','Unit 01 assigned');
    }
    if(truck.visible){
      const t=truckTime;truckTime+=dt;
@@ -1927,7 +1935,7 @@ addEventListener('pagehide',event=>{
   ren.setAnimationLoop(null);suspendAudio();
   if(event.persisted)return;
   opening?.clear();disposed=true;clearTimeout(toastTimer);removeEventListener('resize',resizeViewport);document.removeEventListener('visibilitychange',setLoopActive);
-  ctl.dispose();autonomyVoice.reset();autonomyPanel?.destroy();autonomySupervisor.reset();cctv?.dispose();controlPanel?.destroy();signalInfrastructure.dispose();releaseMirrors();perception3D?.dispose();cockpit.dispose();vehicleHardware?.dispose();heroExterior?.dispose();worldStream.dispose();architecture?.dispose();districtHandle?.dispose();landscapeHandle?.dispose();curbDetails?.dispose();photoRoad?.dispose();indoreLighting.dispose();cityDetail?.dispose();roadsideGreenery?.dispose();visualPool.clear();vehicleEffects.dispose();automotive.dispose();automotiveFallback.dispose();peopleVisuals.dispose();ktxLoader?.dispose();npcHornAudio?.dispose();
+  ctl.dispose();autonomyVoice.reset();autonomyPanel?.destroy();autonomySupervisor.reset();cctv?.dispose();controlPanel?.destroy();signalInfrastructure.dispose();releaseMirrors();perception3D?.dispose();cockpit.dispose();vehicleHardware?.dispose();heroExterior?.dispose();worldStream.dispose();architecture?.dispose();districtHandle?.dispose();landscapeHandle?.dispose();curbDetails?.dispose();photoRoad?.dispose();indoreLighting.dispose();cityDetail?.dispose();roadsideGreenery?.dispose();visualPool.clear();crew.dispose();vehicleEffects.dispose();automotive.dispose();automotiveFallback.dispose();peopleVisuals.dispose();ktxLoader?.dispose();npcHornAudio?.dispose();
   const surfaceTextures=new Set(Object.values(streetSurfaces).flatMap(pack=>pack&&typeof pack==='object'?Object.values(pack).filter(v=>v?.isTexture):[]));disposeSceneResources([scene,...Object.values(ASSETS).flatMap(assets=>assets.map(asset=>asset.scene))],surfaceTextures);streetSurfaces.dispose();
   outdoorReflections?.dispose();environmentTarget?.dispose();ren.dispose();if(ac)void ac.close().catch(()=>{});
 });

@@ -100,6 +100,14 @@ export function createIndianTrafficFactory(T,dimensions){
    // Geometry is deliberately fitted only inward, retaining ground and centering.
    const fitted=new T.Group(),scale=new T.Vector3(Math.min(1,W/size.x),Math.min(1,H/size.y),Math.min(1,L/size.z));const center=box3.getCenter(new T.Vector3());root.position.set(-center.x,-box3.min.y,-center.z);fitted.scale.copy(scale);fitted.add(root);
    fitted.userData.footprint={w:size.x*scale.x,d:size.z*scale.z,h:size.y*scale.y};fitted.userData.variant=k;
+   if(v.base==='bike'){
+     const cycle=k==='bicycle',sy=cycle?.7175:.5225,sz=cycle?-.14:-.095;
+     fitted.userData.riderAnchor={
+       seat:[-center.x*scale.x,(sy*H-box3.min.y)*scale.y,(sz*L-center.z)*scale.z],
+       width:Math.min(1,W/.61),height:Math.min(1,H/1.51),
+       depth:Math.min(1.4,(cycle?.35:.365)*L*scale.z/(cycle?.583:.42))
+     };
+   }
    if(v.base==='auto'){
      // Cushion and handlebar positions come directly from the actual authored
      // boxes above. Convert to final actor space, including ground/center fit.
@@ -109,7 +117,7 @@ export function createIndianTrafficFactory(T,dimensions){
    }
    return fitted;
  }
- function build(type,options={}){const v=trafficVariantFor(type,{...options,seed:options.seed??sequence++});if(!v||disposed)return null;const d=options.footprint||(typeof dimensions==='function'?dimensions(type,v.variant,options.seed):dimensions[type]||dimensions[v.base]);if(!d)return null;const low=options.lod==='low',includeOccupants=v.base!=='auto'||options.occupants!==false,paint=Number.isInteger(options.paint)&&options.paint>=0&&options.paint<=0xffffff?options.paint:palettes[v.base][v.palette],key=`${v.variant}:${paint}:${d.r}:${d.len||0}:${d.height}:${low}:${includeOccupants}`;
+ function build(type,options={}){const v=trafficVariantFor(type,{...options,seed:options.seed??sequence++});if(!v||disposed)return null;const d=options.footprint||(typeof dimensions==='function'?dimensions(type,v.variant,options.seed):dimensions[type]||dimensions[v.base]);if(!d)return null;const low=options.lod==='low',includeOccupants=options.occupants!==false,paint=Number.isInteger(options.paint)&&options.paint>=0&&options.paint<=0xffffff?options.paint:palettes[v.base][v.palette],key=`${v.variant}:${paint}:${d.r}:${d.len||0}:${d.height}:${low}:${includeOccupants}`;
    let model=templates.get(key);if(!model){model=template(v,d,paint,low,includeOccupants);templates.set(key,model)}
    const clone=model.clone(true);clone.userData.wheels=[];clone.traverse(o=>{if(o.name==='wheelPivot')clone.userData.wheels.push(o)});clone.userData.lod=low?'low':'high';clone.userData.includesOccupants=includeOccupants;clone.userData.shared=true;return clone;
  }
